@@ -14,7 +14,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -56,9 +55,8 @@ fun NavGraph() {
 
     fun goToTab(route: String) {
         navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            popUpTo(Rutas.CATALOGO)
             launchSingleTop = true
-            restoreState = true
         }
     }
 
@@ -92,7 +90,11 @@ fun NavGraph() {
         ) {
             composable(Rutas.CATALOGO) { CatalogScreen() }
 
-            composable(Rutas.AGENDAR) { AgendarScreen() }
+            composable(Rutas.AGENDAR) {
+                // sacamos el id del usuario desde el token ("local-<id>")
+                val usuarioId = token?.removePrefix("local-")?.toIntOrNull() ?: 0
+                AgendarScreen(usuarioId = usuarioId)
+            }
 
             composable(Rutas.PERFIL) {
                 PerfilScreen(onLoggedOut = { goToTab(Rutas.CATALOGO) })

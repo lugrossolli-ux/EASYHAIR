@@ -20,7 +20,7 @@ import java.util.Locale
 data class ItemPrecio(val nombre: String, val precio: Int)
 data class CategoriaCatalogo(val titulo: String, val items: List<ItemPrecio>)
 
-private val catalogoDemo = listOf(
+val catalogoDemo = listOf(
     CategoriaCatalogo(
         "TRATAMIENTOS CAPILARES",
         listOf(
@@ -45,7 +45,7 @@ private val catalogoDemo = listOf(
 
 private val colorTitulo = Color(0xFF9B1D8F)
 
-private fun formatoPrecio(valor: Int): String =
+fun formatoPrecio(valor: Int): String =
     "$ " + NumberFormat.getIntegerInstance(Locale.forLanguageTag("es-CL")).format(valor)
 
 @Composable
