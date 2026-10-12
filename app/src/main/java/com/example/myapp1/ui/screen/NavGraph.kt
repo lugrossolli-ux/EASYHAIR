@@ -97,7 +97,11 @@ fun NavGraph() {
             }
 
             composable(Rutas.PERFIL) {
-                PerfilScreen(onLoggedOut = { goToTab(Rutas.CATALOGO) })
+                val usuarioId = token?.removePrefix("local-")?.toIntOrNull() ?: 0
+                PerfilScreen(
+                    usuarioId = usuarioId,
+                    onLoggedOut = { goToTab(Rutas.CATALOGO) }
+                )
             }
 
             composable(Rutas.LOGIN) {
