@@ -4,13 +4,16 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.example.myapp1.data.local.dao.ReservaDao
 import com.example.myapp1.data.local.dao.UsuarioDao
+import com.example.myapp1.data.local.entity.ReservaEntity
 import com.example.myapp1.data.local.entity.UsuarioEntity
 
-@Database(entities = [UsuarioEntity::class], version = 1, exportSchema = false)
+@Database(entities = [UsuarioEntity::class, ReservaEntity::class], version = 2, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun usuarioDao(): UsuarioDao
+    abstract fun reservaDao(): ReservaDao
 
     companion object {
         @Volatile
