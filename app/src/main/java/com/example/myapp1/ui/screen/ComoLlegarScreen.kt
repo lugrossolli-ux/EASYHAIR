@@ -84,7 +84,7 @@ fun ComoLlegarScreen(onBack: () -> Unit) {
                     .fillMaxWidth()
                     .height(260.dp),
                 factory = { ctx ->
-                    Configuration.getInstance().userAgentValue = "EasyHair/1.0 (luisgrossolli12345@gmail.com)"
+                    Configuration.getInstance().userAgentValue = "EasyHair/1.0 (proyecto academico)"
                     MapView(ctx).apply {
                         setTileSource(TileSourceFactory.MAPNIK)
                         setMultiTouchControls(true)

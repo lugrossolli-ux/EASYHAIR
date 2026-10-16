@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,12 +29,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.myapp1.viewmodel.RegisterViewModel
+import com.example.myapp1.viewmodel.LoginViewModel
 
 @Composable
-fun RegisterScreen(
-    onRegistered: () -> Unit,
-    viewModel: RegisterViewModel = viewModel()
+fun LoginScreen(
+    onLoginSuccess: () -> Unit,
+    onNavigateToRegister: () -> Unit,
+    viewModel: LoginViewModel = viewModel()
 ) {
     val state = viewModel.uiState
     val context = LocalContext.current
@@ -49,72 +51,55 @@ fun RegisterScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // marca (más compacta que en el login para que quepan los 4 campos)
             Text(
                 text = "EasyHair",
-                fontSize = 32.sp,
+                fontSize = 40.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color(0xFF2B2B2B),
                 letterSpacing = 3.sp
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             Box(
                 modifier = Modifier
                     .width(60.dp)
                     .height(2.dp)
                     .background(Color(0xFFC9A24D))
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
                 text = "PELUQUERÍA Y ESTÉTICA",
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = Color.Gray,
                 letterSpacing = 3.sp
             )
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(48.dp))
 
             Text(
-                text = "Crear cuenta",
+                text = "Iniciar sesión",
                 fontSize = 22.sp,
                 color = Color(0xFF2B2B2B)
             )
-            Spacer(Modifier.height(16.dp))
-
-            OutlinedTextField(
-                value = state.nombre,
-                onValueChange = { viewModel.onNombreChanged(it) },
-                label = { Text("Nombre completo") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(20.dp))
 
             OutlinedTextField(
                 value = state.email,
                 onValueChange = { viewModel.onEmailChanged(it) },
                 label = { Text("Correo electrónico") },
                 singleLine = true,
+                isError = state.emailError != null,
+                supportingText = { state.emailError?.let { Text(it) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
 
             OutlinedTextField(
-                value = state.contraseña,
-                onValueChange = { viewModel.onContraseñaChanged(it) },
+                value = state.password,
+                onValueChange = { viewModel.onPasswordChanged(it) },
                 label = { Text("Contraseña") },
                 singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = state.confirmarcontraseña,
-                onValueChange = { viewModel.onConfirmarContraseñaChanged(it) },
-                label = { Text("Repetir contraseña") },
-                singleLine = true,
+                isError = state.passwordError != null,
+                supportingText = { state.passwordError?.let { Text(it) } },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth()
@@ -132,13 +117,9 @@ fun RegisterScreen(
 
             Button(
                 onClick = {
-                    viewModel.onRegisterClick(context) {
-                        Toast.makeText(
-                            context,
-                            "¡Registro exitoso! Inicia sesión.",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        onRegistered()
+                    viewModel.onLoginClick(context) {
+                        Toast.makeText(context, "¡Bienvenido de nuevo!", Toast.LENGTH_SHORT).show()
+                        onLoginSuccess()
                     }
                 },
                 modifier = Modifier
@@ -151,10 +132,19 @@ fun RegisterScreen(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(
-                    text = "REGISTRARSE",
+                    text = "ENTRAR",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+            TextButton(onClick = onNavigateToRegister) {
+                Text(
+                    text = "¿No tienes cuenta? Regístrate",
+                    color = Color(0xFF9B1D8F),
+                    fontWeight = FontWeight.Bold
                 )
             }
         }

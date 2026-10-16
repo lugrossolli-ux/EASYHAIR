@@ -20,6 +20,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.myapp1.data.TokenDataStore
 import com.example.myapp1.ui.components.Header
+import com.example.myapp1.ui.screen.AgendarScreen
+import com.example.myapp1.ui.screen.CatalogScreen
+import com.example.myapp1.ui.screen.ComoLlegarScreen
+import com.example.myapp1.ui.screen.LoginScreen
+import com.example.myapp1.ui.screen.PerfilScreen
+import com.example.myapp1.ui.screen.RegisterScreen
 
 private object Rutas {
     const val CATALOGO = "catalogo"
@@ -89,11 +95,11 @@ fun NavGraph() {
             startDestination = Rutas.CATALOGO,   // Catálogo es la pantalla principal
             modifier = Modifier.padding(padding)
         ) {
-            composable(Rutas.CATALOGO) { _root_ide_package_.com.example.myapp1.ui.screen.CatalogScreen() }
+            composable(Rutas.CATALOGO) { CatalogScreen() }
 
             composable(Rutas.AGENDAR) {
                 val usuarioId = token?.removePrefix("local-")?.toIntOrNull() ?: 0
-                _root_ide_package_.com.example.myapp1.ui.screen.AgendarScreen(
+                AgendarScreen(
                     usuarioId = usuarioId,
                     onReservaExitosa = { navController.navigate(Rutas.COMO_LLEGAR) }
                 )
@@ -101,7 +107,7 @@ fun NavGraph() {
 
             composable(Rutas.PERFIL) {
                 val usuarioId = token?.removePrefix("local-")?.toIntOrNull() ?: 0
-                _root_ide_package_.com.example.myapp1.ui.screen.PerfilScreen(
+                PerfilScreen(
                     usuarioId = usuarioId,
                     onLoggedOut = { goToTab(Rutas.CATALOGO) },
                     onComoLlegar = { navController.navigate(Rutas.COMO_LLEGAR) }
@@ -109,7 +115,7 @@ fun NavGraph() {
             }
 
             composable(Rutas.LOGIN) {
-                _root_ide_package_.com.example.myapp1.ui.screen.LoginScreen(
+                LoginScreen(
                     // Tras iniciar sesión se continúa a Agendar (único camino al login)
                     onLoginSuccess = {
                         navController.navigate(Rutas.AGENDAR) {
@@ -119,14 +125,15 @@ fun NavGraph() {
                     onNavigateToRegister = { navController.navigate(Rutas.REGISTRO) }
                 )
             }
+
             composable(Rutas.COMO_LLEGAR) {
-                _root_ide_package_.com.example.myapp1.ui.screen.ComoLlegarScreen(
+                ComoLlegarScreen(
                     onBack = { navController.popBackStack() }
                 )
             }
 
             composable(Rutas.REGISTRO) {
-                _root_ide_package_.com.example.myapp1.ui.screen.RegisterScreen(
+                RegisterScreen(
                     onRegistered = { navController.popBackStack() }  // vuelve al login
                 )
             }
