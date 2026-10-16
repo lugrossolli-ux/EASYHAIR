@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,13 +28,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.myapp1.viewmodel.LoginViewModel
+import com.example.myapp1.viewmodel.RegisterViewModel
 
 @Composable
-fun LoginScreen(
-    onLoginSuccess: () -> Unit,
-    onNavigateToRegister: () -> Unit,
-    viewModel: LoginViewModel = viewModel()
+fun RegisterScreen(
+    onRegistered: () -> Unit,
+    viewModel: RegisterViewModel = viewModel()
 ) {
     val state = viewModel.uiState
     val context = LocalContext.current
@@ -51,35 +49,46 @@ fun LoginScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // marca (más compacta que en el login para que quepan los 4 campos)
             Text(
                 text = "EasyHair",
-                fontSize = 40.sp,
+                fontSize = 32.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color(0xFF2B2B2B),
                 letterSpacing = 3.sp
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Box(
                 modifier = Modifier
                     .width(60.dp)
                     .height(2.dp)
                     .background(Color(0xFFC9A24D))
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = "PELUQUERÍA Y ESTÉTICA",
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 color = Color.Gray,
                 letterSpacing = 3.sp
             )
-            Spacer(Modifier.height(48.dp))
+            Spacer(Modifier.height(28.dp))
 
             Text(
-                text = "Iniciar sesión",
+                text = "Crear cuenta",
                 fontSize = 22.sp,
                 color = Color(0xFF2B2B2B)
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(16.dp))
+
+            OutlinedTextField(
+                value = state.nombre,
+                onValueChange = { viewModel.onNombreChanged(it) },
+                label = { Text("Nombre completo") },
+                singleLine = true,
+                isError = state.nombreError != null,
+                supportingText = { state.nombreError?.let { Text(it) } },
+                modifier = Modifier.fillMaxWidth()
+            )
 
             OutlinedTextField(
                 value = state.email,
@@ -91,35 +100,41 @@ fun LoginScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(8.dp))
 
             OutlinedTextField(
-                value = state.password,
-                onValueChange = { viewModel.onPasswordChanged(it) },
+                value = state.contraseña,
+                onValueChange = { viewModel.onContraseñaChanged(it) },
                 label = { Text("Contraseña") },
                 singleLine = true,
-                isError = state.passwordError != null,
-                supportingText = { state.passwordError?.let { Text(it) } },
+                isError = state.contraseñaError != null,
+                supportingText = { state.contraseñaError?.let { Text(it) } },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = state.confirmarcontraseña,
+                onValueChange = { viewModel.onConfirmarContraseñaChanged(it) },
+                label = { Text("Repetir contraseña") },
+                singleLine = true,
+                isError = state.confirmarError != null,
+                supportingText = { state.confirmarError?.let { Text(it) } },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(16.dp))
 
-            if (viewModel.errorMensaje != null) {
-                Text(
-                    text = viewModel.errorMensaje!!,
-                    color = Color.Red,
-                    fontSize = 14.sp
-                )
-                Spacer(Modifier.height(8.dp))
-            }
-
             Button(
                 onClick = {
-                    viewModel.onLoginClick(context) {
-                        Toast.makeText(context, "¡Bienvenido de nuevo!", Toast.LENGTH_SHORT).show()
-                        onLoginSuccess()
+                    viewModel.onRegisterClick(context) {
+                        Toast.makeText(
+                            context,
+                            "¡Registro exitoso! Inicia sesión.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        onRegistered()
                     }
                 },
                 modifier = Modifier
@@ -132,19 +147,10 @@ fun LoginScreen(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(
-                    text = "ENTRAR",
+                    text = "REGISTRARSE",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-            TextButton(onClick = onNavigateToRegister) {
-                Text(
-                    text = "¿No tienes cuenta? Regístrate",
-                    color = Color(0xFF9B1D8F),
-                    fontWeight = FontWeight.Bold
                 )
             }
         }
