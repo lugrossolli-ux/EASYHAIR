@@ -22,6 +22,7 @@ import com.example.myapp1.viewmodel.AgendaViewModel
 @Composable
 fun AgendarScreen(
     usuarioId: Int,
+    onReservaExitosa: () -> Unit,
     viewModel: AgendaViewModel = viewModel()
 ) {
     val state = viewModel.uiState
@@ -35,7 +36,7 @@ fun AgendarScreen(
         item {
             Text("Agendar hora", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(16.dp))
-            Text("1. Elige el servicio", style = MaterialTheme.typography.titleMedium)
+            Text("1. Elige uno o más servicios", style = MaterialTheme.typography.titleMedium)
         }
 
         // servicio
@@ -56,12 +57,12 @@ fun AgendarScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { viewModel.onServicioSelected(item.nombre, item.precio) },
+                        .clickable { viewModel.onServicioToggled(item) },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RadioButton(
-                        selected = state.servicio == item.nombre,
-                        onClick = { viewModel.onServicioSelected(item.nombre, item.precio) }
+                    Checkbox(
+                        checked = state.servicios.contains(item),
+                        onCheckedChange = { viewModel.onServicioToggled(item) }
                     )
                     Text(item.nombre, modifier = Modifier.weight(1f))
                     Text(formatoPrecio(item.precio), fontWeight = FontWeight.Bold)
@@ -124,7 +125,7 @@ fun AgendarScreen(
             Spacer(Modifier.height(24.dp))
 
             // resumen y total
-            if (state.servicio.isNotBlank()) {
+            if (state.servicios.isNotEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -132,11 +133,11 @@ fun AgendarScreen(
                         .padding(16.dp)
                 ) {
                     Text("Resumen", fontWeight = FontWeight.Bold, color = Color.Black)
-                    Text("Servicio: ${state.servicio}", color = Color.Black)
+                    Text("Servicios: ${state.servicios.joinToString { it.nombre }}", color = Color.Black)
                     Text("Día: ${state.fecha}", color = Color.Black)
                     Text("Hora: ${state.hora}", color = Color.Black)
                     Text(
-                        "Total: ${formatoPrecio(state.precio)}",
+                        "Total: ${formatoPrecio(state.precioTotal)}",
                         fontWeight = FontWeight.Bold,
                         color = Color.Black
                     )
@@ -148,6 +149,7 @@ fun AgendarScreen(
                 onClick = {
                     viewModel.onAgendarClick(context, usuarioId) {
                         Toast.makeText(context, "¡Hora agendada!", Toast.LENGTH_SHORT).show()
+                        onReservaExitosa()
                     }
                 },
                 modifier = Modifier.fillMaxWidth()

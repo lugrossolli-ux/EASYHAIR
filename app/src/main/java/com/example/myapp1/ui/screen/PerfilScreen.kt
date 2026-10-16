@@ -13,14 +13,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapp1.data.TokenDataStore
-import com.example.myapp1.viewmodel.AuthViewModel
 import com.example.myapp1.viewmodel.PerfilViewModel
 
 @Composable
 fun PerfilScreen(
     usuarioId: Int,
     onLoggedOut: () -> Unit,
-    authViewModel: AuthViewModel = viewModel(),
+    onComoLlegar: () -> Unit,
     perfilViewModel: PerfilViewModel = viewModel()
 ) {
     val state = perfilViewModel.uiState
@@ -73,12 +72,20 @@ fun PerfilScreen(
         ) {
             Text("Guardar cambios")
         }
+        Spacer(Modifier.height(16.dp))
+
+        // acceso a la pantalla "Cómo llegar"
+        Button(
+            onClick = onComoLlegar,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Cómo llegar")
+        }
         Spacer(Modifier.height(32.dp))
 
         OutlinedButton(
             onClick = {
-                authViewModel.logout()
-                onLoggedOut()
+                perfilViewModel.logout(context) { onLoggedOut() }
             },
             modifier = Modifier.fillMaxWidth()
         ) {

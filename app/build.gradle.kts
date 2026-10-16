@@ -49,6 +49,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     // Retrofit
+
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
 
@@ -66,6 +67,10 @@ dependencies {
 
     // Íconos
     implementation("androidx.compose.material:material-icons-core")
+    // Ubicación (GPS)
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    // Mapa dentro de la app (OpenStreetMap)
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
 
     // Room
     val room_version = "2.8.4"

@@ -1,4 +1,4 @@
-package com.example.myapp1.ui.screen
+package com.example.myapp1.ui.navigation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -27,6 +27,7 @@ private object Rutas {
     const val PERFIL = "perfil"
     const val LOGIN = "login"
     const val REGISTRO = "registro"
+    const val COMO_LLEGAR = "como_llegar"
 }
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
@@ -88,26 +89,29 @@ fun NavGraph() {
             startDestination = Rutas.CATALOGO,   // Catálogo es la pantalla principal
             modifier = Modifier.padding(padding)
         ) {
-            composable(Rutas.CATALOGO) { CatalogScreen() }
+            composable(Rutas.CATALOGO) { _root_ide_package_.com.example.myapp1.ui.screen.CatalogScreen() }
 
             composable(Rutas.AGENDAR) {
-                // sacamos el id del usuario desde el token ("local-<id>")
                 val usuarioId = token?.removePrefix("local-")?.toIntOrNull() ?: 0
-                AgendarScreen(usuarioId = usuarioId)
+                _root_ide_package_.com.example.myapp1.ui.screen.AgendarScreen(
+                    usuarioId = usuarioId,
+                    onReservaExitosa = { navController.navigate(Rutas.COMO_LLEGAR) }
+                )
             }
 
             composable(Rutas.PERFIL) {
                 val usuarioId = token?.removePrefix("local-")?.toIntOrNull() ?: 0
-                PerfilScreen(
+                _root_ide_package_.com.example.myapp1.ui.screen.PerfilScreen(
                     usuarioId = usuarioId,
-                    onLoggedOut = { goToTab(Rutas.CATALOGO) }
+                    onLoggedOut = { goToTab(Rutas.CATALOGO) },
+                    onComoLlegar = { navController.navigate(Rutas.COMO_LLEGAR) }
                 )
             }
 
             composable(Rutas.LOGIN) {
-                LoginScreen(
+                _root_ide_package_.com.example.myapp1.ui.screen.LoginScreen(
                     // Tras iniciar sesión se continúa a Agendar (único camino al login)
-                    onLoginSuccess = { _ ->
+                    onLoginSuccess = {
                         navController.navigate(Rutas.AGENDAR) {
                             popUpTo(Rutas.LOGIN) { inclusive = true }
                         }
@@ -115,9 +119,14 @@ fun NavGraph() {
                     onNavigateToRegister = { navController.navigate(Rutas.REGISTRO) }
                 )
             }
+            composable(Rutas.COMO_LLEGAR) {
+                _root_ide_package_.com.example.myapp1.ui.screen.ComoLlegarScreen(
+                    onBack = { navController.popBackStack() }
+                )
+            }
 
             composable(Rutas.REGISTRO) {
-                RegisterScreen(
+                _root_ide_package_.com.example.myapp1.ui.screen.RegisterScreen(
                     onRegistered = { navController.popBackStack() }  // vuelve al login
                 )
             }
