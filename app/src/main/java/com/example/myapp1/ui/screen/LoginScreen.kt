@@ -1,94 +1,153 @@
 package com.example.myapp1.ui.screen
 
 import android.widget.Toast
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.myapp1.viewmodel.AuthState
-import com.example.myapp1.viewmodel.AuthViewModel
+import com.example.myapp1.viewmodel.LoginViewModel
 
 @Composable
 fun LoginScreen(
-    onLoginSuccess: (List<String>) -> Unit,
+    onLoginSuccess: () -> Unit,
     onNavigateToRegister: () -> Unit,
-    authViewModel: AuthViewModel = viewModel()
+    viewModel: LoginViewModel = viewModel()
 ) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    val state = viewModel.uiState
     val context = LocalContext.current
-    val authState by authViewModel.authState.collectAsState()
 
-    LaunchedEffect(authState) {
-        val state = authState
-        if (state is AuthState.Success) {
-            Toast.makeText(context, "¡Bienvenido de nuevo!", Toast.LENGTH_SHORT).show()
-            onLoginSuccess(state.roles)
-        }
-    }
-
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFFAF6F0)),
+        contentAlignment = Alignment.Center
     ) {
-        Text("Iniciar Sesión", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(32.dp))
-
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            label = { Text("Correo electrónico") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(16.dp))
-
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Contraseña") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(16.dp))
-
-        if (authState is AuthState.Error) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(
-                (authState as AuthState.Error).message,
-                color = MaterialTheme.colorScheme.error
+                text = "EasyHair",
+                fontSize = 40.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color(0xFF2B2B2B),
+                letterSpacing = 3.sp
+            )
+            Spacer(Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .width(60.dp)
+                    .height(2.dp)
+                    .background(Color(0xFFC9A24D))
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "PELUQUERÍA Y ESTÉTICA",
+                fontSize = 12.sp,
+                color = Color.Gray,
+                letterSpacing = 3.sp
+            )
+            Spacer(Modifier.height(48.dp))
+
+            Text(
+                text = "Iniciar sesión",
+                fontSize = 22.sp,
+                color = Color(0xFF2B2B2B)
+            )
+            Spacer(Modifier.height(20.dp))
+
+            OutlinedTextField(
+                value = state.email,
+                onValueChange = { viewModel.onEmailChanged(it) },
+                label = { Text("Correo electrónico") },
+                singleLine = true,
+                isError = state.emailError != null,
+                supportingText = { state.emailError?.let { Text(it) } },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
-        }
 
-        Button(
-            onClick = { authViewModel.login(email, password) },
-            enabled = authState !is AuthState.Loading,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            if (authState is AuthState.Loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    color = MaterialTheme.colorScheme.onPrimary
+            OutlinedTextField(
+                value = state.password,
+                onValueChange = { viewModel.onPasswordChanged(it) },
+                label = { Text("Contraseña") },
+                singleLine = true,
+                isError = state.passwordError != null,
+                supportingText = { state.passwordError?.let { Text(it) } },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(16.dp))
+
+            // error general: correo o contraseña incorrectos
+            if (viewModel.errorMensaje != null) {
+                Text(
+                    text = viewModel.errorMensaje!!,
+                    color = Color.Red,
+                    fontSize = 14.sp
                 )
-            } else {
-                Text("Entrar")
+                Spacer(Modifier.height(8.dp))
             }
-        }
 
-        Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onNavigateToRegister) {
-            Text("¿No tienes cuenta? Regístrate")
+            Button(
+                onClick = {
+                    viewModel.onLoginClick(context) {
+                        Toast.makeText(context, "¡Bienvenido de nuevo!", Toast.LENGTH_SHORT).show()
+                        onLoginSuccess()
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF9B1D8F),
+                    contentColor = Color.White
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    text = "ENTRAR",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+            TextButton(onClick = onNavigateToRegister) {
+                Text(
+                    text = "¿No tienes cuenta? Regístrate",
+                    color = Color(0xFF9B1D8F),
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }

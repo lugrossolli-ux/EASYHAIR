@@ -10,6 +10,7 @@ import com.example.myapp1.data.local.database.AppDatabase
 import com.example.myapp1.data.local.entity.ReservaEntity
 import com.example.myapp1.model.AgendaModel
 import kotlinx.coroutines.launch
+import com.example.myapp1.ui.screen.ItemPrecio
 
 class AgendaViewModel : ViewModel() {
 
@@ -21,8 +22,10 @@ class AgendaViewModel : ViewModel() {
     // horario de atención
     val horas = listOf("10:00", "11:00", "12:00", "13:00", "15:00", "16:00", "17:00", "18:00", "19:00")
 
-    fun onServicioSelected(servicio: String, precio: Int) {
-        uiState = uiState.copy(servicio = servicio, precio = precio, servicioError = null)
+    fun onServicioToggled(item: ItemPrecio) {
+        val actuales = uiState.servicios
+        val nuevos = if (actuales.contains(item)) actuales - item else actuales + item
+        uiState = uiState.copy(servicios = nuevos, servicioError = null)
     }
 
     fun onFechaSelected(context: Context, fecha: String) {
@@ -50,7 +53,7 @@ class AgendaViewModel : ViewModel() {
         val state = uiState
 
         // validaciones
-        val servicioError = if (state.servicio.isBlank()) "Selecciona un servicio." else null
+        val servicioError = if (state.servicios.isEmpty()) "Selecciona al menos un servicio." else null
         val fechaError = if (state.fecha.isBlank()) "Selecciona un día." else null
         val horaError = if (state.hora.isBlank()) "Selecciona una hora." else null
 
@@ -78,8 +81,8 @@ class AgendaViewModel : ViewModel() {
                 dao.insertarReserva(
                     ReservaEntity(
                         usuarioId = usuarioId,
-                        servicio = state.servicio,
-                        precio = state.precio,
+                        servicio = state.servicios.joinToString(", ") { it.nombre },
+                        precio = state.precioTotal,
                         fecha = state.fecha,
                         hora = state.hora
                     )

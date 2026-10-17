@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.myapp1.data.TokenDataStore
 import com.example.myapp1.data.local.database.AppDatabase
 import com.example.myapp1.model.PerfilModel
 import kotlinx.coroutines.launch
@@ -52,6 +53,14 @@ class PerfilViewModel : ViewModel() {
                 dao.actualizarUsuario(usuario.copy(name = nombre))
                 onSuccess()
             }
+        }
+    }
+
+    // cerrar sesión: borra el token guardado
+    fun logout(context: Context, onDone: () -> Unit) {
+        viewModelScope.launch {
+            TokenDataStore.clearToken(context)
+            onDone()
         }
     }
 }
