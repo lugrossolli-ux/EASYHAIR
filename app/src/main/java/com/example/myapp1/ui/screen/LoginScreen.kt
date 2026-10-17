@@ -86,22 +86,27 @@ fun LoginScreen(
                 onValueChange = { viewModel.onEmailChanged(it) },
                 label = { Text("Correo electrónico") },
                 singleLine = true,
+                isError = state.emailError != null,
+                supportingText = { state.emailError?.let { Text(it) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(8.dp))
 
             OutlinedTextField(
                 value = state.password,
                 onValueChange = { viewModel.onPasswordChanged(it) },
                 label = { Text("Contraseña") },
                 singleLine = true,
+                isError = state.passwordError != null,
+                supportingText = { state.passwordError?.let { Text(it) } },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(16.dp))
 
+            // error general: correo o contraseña incorrectos
             if (viewModel.errorMensaje != null) {
                 Text(
                     text = viewModel.errorMensaje!!,
