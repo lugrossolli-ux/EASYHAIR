@@ -18,6 +18,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapp1.viewmodel.AgendaViewModel
+import com.example.myapp1.util.vibrar
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import com.example.myapp1.util.mostrarNotificacion
 
 @Composable
 fun AgendarScreen(
@@ -27,6 +34,17 @@ fun AgendarScreen(
 ) {
     val state = viewModel.uiState
     val context = LocalContext.current
+
+    //pide el permiso de notificaciones (solo existe desde Android 13)
+    val permisoLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permisoLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -112,7 +130,10 @@ fun AgendarScreen(
                                 Text(hora)
                             }
                         } else {
-                            OutlinedButton(onClick = { viewModel.onHoraSelected(hora) }, enabled = libre) {
+                            OutlinedButton(
+                                onClick = { viewModel.onHoraSelected(hora) },
+                                enabled = libre
+                            ) {
                                 Text(hora)
                             }
                         }
@@ -133,7 +154,10 @@ fun AgendarScreen(
                         .padding(16.dp)
                 ) {
                     Text("Resumen", fontWeight = FontWeight.Bold, color = Color.Black)
-                    Text("Servicios: ${state.servicios.joinToString { it.nombre }}", color = Color.Black)
+                    Text(
+                        "Servicios: ${state.servicios.joinToString { it.nombre }}",
+                        color = Color.Black
+                    )
                     Text("Día: ${state.fecha}", color = Color.Black)
                     Text("Hora: ${state.hora}", color = Color.Black)
                     Text(
@@ -147,8 +171,11 @@ fun AgendarScreen(
 
             Button(
                 onClick = {
+                    val mensaje = "${state.fecha} a las ${state.hora}"
                     viewModel.onAgendarClick(context, usuarioId) {
                         Toast.makeText(context, "¡Hora agendada!", Toast.LENGTH_SHORT).show()
+                        vibrar(context, 500)
+                        mostrarNotificacion(context, "Hora agendada", mensaje)
                         onReservaExitosa()
                     }
                 },
