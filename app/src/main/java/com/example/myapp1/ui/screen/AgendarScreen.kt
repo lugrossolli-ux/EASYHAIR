@@ -5,6 +5,9 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -137,7 +140,9 @@ fun AgendarScreen(
             Spacer(Modifier.height(8.dp))
             if (state.fecha.isBlank()) {
                 Text("Primero elige un día.", color = Color.Gray)
-            } else {
+            }
+            // las horas aparecen con animación cuando se elige un día
+            AnimatedVisibility(visible = state.fecha.isNotBlank()) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(viewModel.horas) { hora ->
                         // las horas ocupadas quedan desactivadas
@@ -156,11 +161,13 @@ fun AgendarScreen(
             }
             Spacer(Modifier.height(24.dp))
 
-            // resumen y total
-            if (state.servicios.isNotEmpty()) {
+            // resumen y total: aparece animado y crece suave al agregar servicios
+            AnimatedVisibility(visible = state.servicios.isNotEmpty()) {
+              Column {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animateContentSize()
                         .background(Paleta.MoradoSuave, RoundedCornerShape(12.dp))
                         .padding(16.dp)
                 ) {
@@ -171,13 +178,17 @@ fun AgendarScreen(
                     )
                     Text("Día: ${state.fecha}", color = Paleta.Texto)
                     Text("Hora: ${state.hora}", color = Paleta.Texto)
-                    Text(
-                        "Total: ${formatoPrecio(state.precioTotal)}",
-                        fontWeight = FontWeight.Bold,
-                        color = Paleta.Texto
-                    )
+                    // el total cambia con animación cada vez que sube o baja
+                    AnimatedContent(targetState = state.precioTotal, label = "total") { total ->
+                        Text(
+                            "Total: ${formatoPrecio(total)}",
+                            fontWeight = FontWeight.Bold,
+                            color = Paleta.Texto
+                        )
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
+              }
             }
 
             Button(

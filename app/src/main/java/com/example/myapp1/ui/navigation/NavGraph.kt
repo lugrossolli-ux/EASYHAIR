@@ -1,6 +1,9 @@
 package com.example.myapp1.ui.navigation
 
 import android.net.Uri
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
@@ -121,7 +124,10 @@ fun NavGraph() {
         NavHost(
             navController = navController,
             startDestination = Rutas.CATALOGO,   // Catálogo es la pantalla principal
-            modifier = Modifier.padding(padding)
+            modifier = Modifier.padding(padding),
+            // animación al cambiar de pantalla: la nueva aparece y la anterior se desvanece
+            enterTransition = { fadeIn(animationSpec = tween(400)) },
+            exitTransition = { fadeOut(animationSpec = tween(400)) }
         ) {
             composable(Rutas.CATALOGO) {
                 CatalogScreen(
