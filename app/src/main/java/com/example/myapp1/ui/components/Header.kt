@@ -1,9 +1,7 @@
 package com.example.myapp1.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -13,28 +11,40 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.myapp1.ui.theme.Paleta
 
 @Composable
 fun Header(
     title: String,
-    backgroundColor: Color = Color(0xFFB71C1C),
-    textColor: Color = Color.White,
+    backgroundColor: Color = Paleta.Crema,
+    textColor: Color = Paleta.Texto,
     actionText: String? = null,
     onActionClick: () -> Unit = {}
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(60.dp)
-            .background(backgroundColor),
+            .background(backgroundColor)
+            .statusBarsPadding()
+            .height(64.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = title,
-            color = textColor,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = title,
+                color = textColor,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 3.sp
+            )
+            Spacer(Modifier.height(4.dp))
+            Box(
+                modifier = Modifier
+                    .width(48.dp)
+                    .height(2.dp)
+                    .background(Paleta.Dorado)
+            )
+        }
         if (actionText != null) {
             TextButton(
                 onClick = onActionClick,

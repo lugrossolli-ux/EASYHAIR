@@ -1,6 +1,11 @@
 package com.example.myapp1.ui.screen
 
+import android.Manifest
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -10,21 +15,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.myapp1.viewmodel.AgendaViewModel
-import com.example.myapp1.util.vibrar
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.LaunchedEffect
+import com.example.myapp1.ui.theme.Paleta
 import com.example.myapp1.util.mostrarNotificacion
+import com.example.myapp1.util.vibrar
+import com.example.myapp1.viewmodel.AgendaViewModel
 
 @Composable
 fun AgendarScreen(
@@ -35,7 +38,7 @@ fun AgendarScreen(
     val state = viewModel.uiState
     val context = LocalContext.current
 
-    //pide el permiso de notificaciones (solo existe desde Android 13)
+    // pide el permiso de notificaciones (solo existe desde Android 13)
     val permisoLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
@@ -52,8 +55,20 @@ fun AgendarScreen(
             .padding(16.dp)
     ) {
         item {
-            Text("Agendar hora", style = MaterialTheme.typography.headlineMedium)
-            Spacer(Modifier.height(16.dp))
+            Text(
+                "Agendar hora",
+                fontSize = 26.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Paleta.Texto
+            )
+            Spacer(Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .width(60.dp)
+                    .height(2.dp)
+                    .background(Paleta.Dorado)
+            )
+            Spacer(Modifier.height(20.dp))
             Text("1. Elige uno o más servicios", style = MaterialTheme.typography.titleMedium)
         }
 
@@ -62,7 +77,7 @@ fun AgendarScreen(
             Spacer(Modifier.height(12.dp))
             Box(
                 modifier = Modifier
-                    .background(Color(0xFF9B1D8F), RoundedCornerShape(4.dp))
+                    .background(Paleta.Morado, RoundedCornerShape(8.dp))
                     .padding(horizontal = 16.dp, vertical = 6.dp)
             ) {
                 Text(
@@ -80,7 +95,8 @@ fun AgendarScreen(
                 ) {
                     Checkbox(
                         checked = state.servicios.contains(item),
-                        onCheckedChange = { viewModel.onServicioToggled(item) }
+                        onCheckedChange = { viewModel.onServicioToggled(item) },
+                        colors = CheckboxDefaults.colors(checkedColor = Paleta.Morado)
                     )
                     Text(item.nombre, modifier = Modifier.weight(1f))
                     Text(formatoPrecio(item.precio), fontWeight = FontWeight.Bold)
@@ -99,15 +115,11 @@ fun AgendarScreen(
             Spacer(Modifier.height(8.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(viewModel.dias) { dia ->
-                    if (state.fecha == dia) {
-                        Button(onClick = { viewModel.onFechaSelected(context, dia) }) {
-                            Text(dia)
-                        }
-                    } else {
-                        OutlinedButton(onClick = { viewModel.onFechaSelected(context, dia) }) {
-                            Text(dia)
-                        }
-                    }
+                    OpcionChip(
+                        texto = dia,
+                        seleccionado = state.fecha == dia,
+                        onClick = { viewModel.onFechaSelected(context, dia) }
+                    )
                 }
             }
             if (state.fechaError != null) {
@@ -125,18 +137,12 @@ fun AgendarScreen(
                     items(viewModel.horas) { hora ->
                         // las horas ocupadas quedan desactivadas
                         val libre = !state.horasOcupadas.contains(hora)
-                        if (state.hora == hora) {
-                            Button(onClick = { viewModel.onHoraSelected(hora) }, enabled = libre) {
-                                Text(hora)
-                            }
-                        } else {
-                            OutlinedButton(
-                                onClick = { viewModel.onHoraSelected(hora) },
-                                enabled = libre
-                            ) {
-                                Text(hora)
-                            }
-                        }
+                        OpcionChip(
+                            texto = hora,
+                            seleccionado = state.hora == hora,
+                            enabled = libre,
+                            onClick = { viewModel.onHoraSelected(hora) }
+                        )
                     }
                 }
             }
@@ -150,20 +156,20 @@ fun AgendarScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFFF3E5F5))
+                        .background(Paleta.MoradoSuave, RoundedCornerShape(12.dp))
                         .padding(16.dp)
                 ) {
-                    Text("Resumen", fontWeight = FontWeight.Bold, color = Color.Black)
+                    Text("Resumen", fontWeight = FontWeight.Bold, color = Paleta.Texto)
                     Text(
                         "Servicios: ${state.servicios.joinToString { it.nombre }}",
-                        color = Color.Black
+                        color = Paleta.Texto
                     )
-                    Text("Día: ${state.fecha}", color = Color.Black)
-                    Text("Hora: ${state.hora}", color = Color.Black)
+                    Text("Día: ${state.fecha}", color = Paleta.Texto)
+                    Text("Hora: ${state.hora}", color = Paleta.Texto)
                     Text(
                         "Total: ${formatoPrecio(state.precioTotal)}",
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black
+                        color = Paleta.Texto
                     )
                 }
                 Spacer(Modifier.height(16.dp))
@@ -179,9 +185,21 @@ fun AgendarScreen(
                         onReservaExitosa()
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Paleta.Morado,
+                    contentColor = Color.White
+                ),
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Agendar hora")
+                Text(
+                    "AGENDAR HORA",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp
+                )
             }
             Spacer(Modifier.height(32.dp))
 
@@ -190,9 +208,14 @@ fun AgendarScreen(
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
                 onClick = { viewModel.cargarMisReservas(context, usuarioId) },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Paleta.Morado),
+                border = BorderStroke(1.dp, Paleta.Morado)
             ) {
-                Text("Ver mis horas agendadas")
+                Text("Ver mis horas agendadas", fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -202,13 +225,46 @@ fun AgendarScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp)
-                    .background(Color(0xFFF3E5F5))
+                    .background(Paleta.MoradoSuave, RoundedCornerShape(12.dp))
                     .padding(12.dp)
             ) {
-                Text(reserva.servicio, fontWeight = FontWeight.Bold, color = Color.Black)
-                Text("${reserva.fecha} a las ${reserva.hora}", color = Color.Black)
-                Text(formatoPrecio(reserva.precio), color = Color.Black)
+                Text(reserva.servicio, fontWeight = FontWeight.Bold, color = Paleta.Texto)
+                Text("${reserva.fecha} a las ${reserva.hora}", color = Paleta.Texto)
+                Text(formatoPrecio(reserva.precio), color = Paleta.Texto)
             }
+        }
+    }
+}
+
+/** Botón de día u hora: relleno morado si está elegido, borde morado si no. */
+@Composable
+private fun OpcionChip(
+    texto: String,
+    seleccionado: Boolean,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    if (seleccionado) {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Paleta.Morado,
+                contentColor = Color.White
+            )
+        ) {
+            Text(texto)
+        }
+    } else {
+        OutlinedButton(
+            onClick = onClick,
+            enabled = enabled,
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Paleta.Morado),
+            border = BorderStroke(1.dp, if (enabled) Paleta.Morado else Color.LightGray)
+        ) {
+            Text(texto)
         }
     }
 }
