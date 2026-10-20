@@ -4,5 +4,10 @@ data class PerfilModel(
 
    val nombre : String = "",
    val email : String = "",
-   val nombreError : String? = null
+   val password : String = "",
+   val confirmar : String = "",
+   val nombreError : String? = null,
+   val emailError : String? = null,
+   val passwordError : String? = null,
+   val confirmarError : String? = null
 )
