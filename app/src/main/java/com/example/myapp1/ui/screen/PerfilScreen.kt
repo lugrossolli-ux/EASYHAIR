@@ -14,6 +14,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapp1.data.TokenDataStore
 import com.example.myapp1.viewmodel.PerfilViewModel
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.example.myapp1.ui.theme.Paleta
 
 @Composable
 fun PerfilScreen(
@@ -25,71 +38,155 @@ fun PerfilScreen(
     val state = perfilViewModel.uiState
     val context = LocalContext.current
     val roles by TokenDataStore.getRoles(context).collectAsState(initial = emptyList())
+    //carga el nombre y el correo al entrar a la pantalla
+    LaunchedEffect(usuarioId) {
+        perfilViewModel.cargarUsuario(context, usuarioId)
+    }
+
+    // false = ver perfil / true = editar perfil
+    var editando by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Mi perfil", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(8.dp))
-        Text("Rol: ${roles.joinToString(", ")}", color = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(24.dp))
-
-        // cargar datos desde la BD
-        OutlinedButton(
-            onClick = { perfilViewModel.cargarUsuario(context, usuarioId) },
-            modifier = Modifier.fillMaxWidth()
+        // círculo con la inicial del nombre
+        val inicial = state.nombre.firstOrNull()?.uppercase() ?: "?"
+        Box(
+            modifier = Modifier
+                .size(90.dp)
+                .background(Paleta.Morado, CircleShape),
+            contentAlignment = Alignment.Center
         ) {
-            Text("Ver mis datos")
+            Text(inicial, color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.height(16.dp))
-
-        Text("Correo: ${state.email}")
         Spacer(Modifier.height(12.dp))
 
-        // nombre
-        OutlinedTextField(
-            value = state.nombre,
-            onValueChange = { perfilViewModel.onNombreChanged(it) },
-            label = { Text("Nombre") },
-            singleLine = true,
-            isError = state.nombreError != null,
-            modifier = Modifier.fillMaxWidth()
-        )
-        if (state.nombreError != null) {
-            Text(state.nombreError, color = Color.Red)
-        }
-        Spacer(Modifier.height(16.dp))
+        // nombre y correo
+        Text(state.nombre, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Paleta.Texto)
+        Text(state.email, color = Color.Gray)
+        Spacer(Modifier.height(8.dp))
 
-        Button(
-            onClick = {
-                perfilViewModel.onGuardarClick(context, usuarioId) {
-                    Toast.makeText(context, "Datos guardados", Toast.LENGTH_SHORT).show()
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
+        // rol como etiqueta
+        val rolTexto = if ("STAFF" in roles) "Trabajador/a" else "Cliente"
+        Box(
+            modifier = Modifier
+                .background(Paleta.MoradoSuave, RoundedCornerShape(50))
+                .padding(horizontal = 14.dp, vertical = 4.dp)
         ) {
-            Text("Guardar cambios")
+            Text(rolTexto, color = Paleta.Morado, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(24.dp))
 
-        // acceso a la pantalla "Cómo llegar"
-        Button(
-            onClick = onComoLlegar,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Cómo llegar")
-        }
-        Spacer(Modifier.height(32.dp))
+        if (!editando) {
+            // ---------- ver perfil ----------
+            Button(
+                onClick = { editando = true },
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Paleta.Morado)
+            ) {
+                Text("Editar perfil")
+            }
+            Spacer(Modifier.height(16.dp))
 
-        OutlinedButton(
-            onClick = {
-                perfilViewModel.logout(context) { onLoggedOut() }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Cerrar sesión")
+            // acceso a la pantalla "Cómo llegar"
+            Button(
+                onClick = onComoLlegar,
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Paleta.Dorado)
+            ) {
+                Text("Cómo llegar")
+            }
+            Spacer(Modifier.height(32.dp))
+
+            OutlinedButton(
+                onClick = {
+                    perfilViewModel.logout(context) { onLoggedOut() }
+                },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Paleta.Morado)
+            ) {
+                Text("Cerrar sesión")
+            }
+        } else {
+            // ---------- editar perfil ----------
+            Text("Editar perfil", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Paleta.Texto)
+            Spacer(Modifier.height(12.dp))
+
+            OutlinedTextField(
+                value = state.nombre,
+                onValueChange = { perfilViewModel.onNombreChanged(it) },
+                label = { Text("Nombre") },
+                singleLine = true,
+                isError = state.nombreError != null,
+                supportingText = { state.nombreError?.let { Text(it) } },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = state.email,
+                onValueChange = { perfilViewModel.onEmailChanged(it) },
+                label = { Text("Correo") },
+                singleLine = true,
+                isError = state.emailError != null,
+                supportingText = { state.emailError?.let { Text(it) } },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = state.password,
+                onValueChange = { perfilViewModel.onPasswordChanged(it) },
+                label = { Text("Nueva contraseña (opcional)") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                isError = state.passwordError != null,
+                supportingText = { state.passwordError?.let { Text(it) } },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = state.confirmar,
+                onValueChange = { perfilViewModel.onConfirmarChanged(it) },
+                label = { Text("Repetir contraseña") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                isError = state.confirmarError != null,
+                supportingText = { state.confirmarError?.let { Text(it) } },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(16.dp))
+
+            Button(
+                onClick = {
+                    perfilViewModel.onGuardarClick(context, usuarioId) {
+                        Toast.makeText(context, "Datos guardados", Toast.LENGTH_SHORT).show()
+                        editando = false
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Paleta.Morado)
+            ) {
+                Text("Guardar cambios")
+            }
+            Spacer(Modifier.height(12.dp))
+
+            // cancelar: vuelve a cargar los datos guardados
+            OutlinedButton(
+                onClick = {
+                    perfilViewModel.cargarUsuario(context, usuarioId)
+                    editando = false
+                },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Paleta.Morado)
+            ) {
+                Text("Cancelar")
+            }
         }
     }
 }
