@@ -28,6 +28,11 @@ import com.example.myapp1.ui.theme.Paleta
 import com.example.myapp1.util.mostrarNotificacion
 import com.example.myapp1.util.vibrar
 import com.example.myapp1.viewmodel.AgendaViewModel
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
+import com.example.myapp1.util.generarQr
+import com.example.myapp1.util.textoQr
 
 @Composable
 fun AgendarScreen(
@@ -231,6 +236,17 @@ fun AgendarScreen(
                 Text(reserva.servicio, fontWeight = FontWeight.Bold, color = Paleta.Texto)
                 Text("${reserva.fecha} a las ${reserva.hora}", color = Paleta.Texto)
                 Text(formatoPrecio(reserva.precio), color = Paleta.Texto)
+
+                Spacer(Modifier.height(8.dp))
+                //QR de la reserva (se genera una sola vez por reserva)
+                val qr = remember(reserva.id) { generarQr(textoQr(reserva))}
+                Image(
+                    bitmap = qr.asImageBitmap(),
+                    contentDescription = "QR de la reserva",
+                    modifier = Modifier
+                        .size(160.dp)
+                        .align(Alignment.CenterHorizontally)
+                )
             }
         }
     }

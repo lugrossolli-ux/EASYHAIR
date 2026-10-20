@@ -30,7 +30,7 @@ class LoginViewModel : ViewModel() {
         errorMensaje = null
     }
 
-    fun onLoginClick(context: Context, onSuccess: () -> Unit) {
+    fun onLoginClick(context: Context, onSuccess: (String) -> Unit) {
         val email = uiState.email.trim().lowercase()
         val password = uiState.password
 
@@ -51,8 +51,10 @@ class LoginViewModel : ViewModel() {
             val user = AppDatabase.getDatabase(context).usuarioDao().getUserByEmail(email)
             if (user != null && user.password == password) {
                 errorMensaje = null
-                TokenDataStore.saveToken(context, "local-${user.id}", listOf("CLIENTE"))
-                onSuccess()
+                //si el correo es de la peluqueria es staff, si no es cliente (esto será temporal para probar la camara y qr)
+                val rol = if (email.endsWith("@easyhair.cl")) "STAFF" else "CLIENTE"
+                TokenDataStore.saveToken(context, "local-${user.id}", listOf(rol))
+                onSuccess(rol)
             } else {
                 errorMensaje = "Correo o contraseña incorrectos."
             }
