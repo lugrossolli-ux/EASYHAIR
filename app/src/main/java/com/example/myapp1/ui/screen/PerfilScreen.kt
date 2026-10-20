@@ -1,6 +1,7 @@
 package com.example.myapp1.ui.screen
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -79,8 +80,10 @@ fun PerfilScreen(
         }
         Spacer(Modifier.height(24.dp))
 
-        if (!editando) {
-            // ---------- ver perfil ----------
+        // ---------- ver perfil ----------
+        // AnimatedVisibility hace que cada parte aparezca y desaparezca con una transición
+        AnimatedVisibility(visible = !editando) {
+          Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Button(
                 onClick = { editando = true },
                 modifier = Modifier.fillMaxWidth().height(54.dp),
@@ -112,8 +115,12 @@ fun PerfilScreen(
             ) {
                 Text("Cerrar sesión")
             }
-        } else {
-            // ---------- editar perfil ----------
+          }
+        }
+
+        // ---------- editar perfil ----------
+        AnimatedVisibility(visible = editando) {
+          Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Editar perfil", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Paleta.Texto)
             Spacer(Modifier.height(12.dp))
 
@@ -187,6 +194,7 @@ fun PerfilScreen(
             ) {
                 Text("Cancelar")
             }
+          }
         }
     }
 }
