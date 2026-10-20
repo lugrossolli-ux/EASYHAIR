@@ -72,6 +72,9 @@ dependencies {
     // Mapa dentro de la app (OpenStreetMap)
     implementation("org.osmdroid:osmdroid-android:6.1.20")
 
+    //QR: generar y escanear con la cámara
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+
     // Room
     val room_version = "2.8.4"
     implementation("androidx.room:room-runtime:$room_version")

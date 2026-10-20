@@ -33,7 +33,7 @@ import com.example.myapp1.viewmodel.LoginViewModel
 
 @Composable
 fun LoginScreen(
-    onLoginSuccess: () -> Unit,
+    onLoginSuccess: (String) -> Unit,
     onNavigateToRegister: () -> Unit,
     viewModel: LoginViewModel = viewModel()
 ) {
@@ -118,9 +118,9 @@ fun LoginScreen(
 
             Button(
                 onClick = {
-                    viewModel.onLoginClick(context) {
+                    viewModel.onLoginClick(context){ rol ->
                         Toast.makeText(context, "¡Bienvenido de nuevo!", Toast.LENGTH_SHORT).show()
-                        onLoginSuccess()
+                        onLoginSuccess(rol)
                     }
                 },
                 modifier = Modifier

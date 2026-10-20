@@ -34,6 +34,8 @@ import com.example.myapp1.ui.screen.LoginScreen
 import com.example.myapp1.ui.screen.PerfilScreen
 import com.example.myapp1.ui.screen.RegisterScreen
 import com.example.myapp1.ui.theme.Paleta
+import androidx.compose.material.icons.filled.Search
+import com.example.myapp1.ui.screen.EscanearScreen
 
 private object Rutas {
     const val CATALOGO = "catalogo"
@@ -43,6 +45,8 @@ private object Rutas {
     const val REGISTRO = "registro"
     const val COMO_LLEGAR = "como_llegar"
     const val DETALLE = "detalle/{nombre}"
+
+    const val ESCANEAR = "escanear"
 }
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
@@ -50,6 +54,8 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 private val tabCatalogo = Tab(Rutas.CATALOGO, "Catálogo", Icons.Filled.Home)
 private val tabAgendar = Tab(Rutas.AGENDAR, "Agendar hora", Icons.Filled.DateRange)
 private val tabPerfil = Tab(Rutas.PERFIL, "Perfil", Icons.Filled.Person)
+
+private val tabEscanear = Tab(Rutas.ESCANEAR, "Escanear QR", Icons.Filled.Search)
 
 @Composable
 fun NavGraph() {
@@ -60,10 +66,14 @@ fun NavGraph() {
     val token by TokenDataStore.getToken(context).collectAsState(initial = null)
     val isLoggedIn = token != null
 
-    // El login no tiene botón propio: solo se pide al presionar "Agendar hora".
-    // Perfil aparece recién cuando hay sesión iniciada.
-    val tabs = if (isLoggedIn) listOf(tabCatalogo, tabAgendar, tabPerfil)
-    else listOf(tabCatalogo, tabAgendar)
+    //rol guardado al iniciar sesión
+    val roles by TokenDataStore.getRoles(context).collectAsState(initial = emptyList())
+    val isStaff = "STAFF" in roles
+
+    //staff: escanea QR/ cliente logueado: agenda / sin sesión: catalogo y agendar
+    val tabs = if (isStaff) listOf(tabCatalogo, tabEscanear, tabPerfil)
+    else if (isLoggedIn) listOf(tabCatalogo, tabAgendar, tabPerfil)
+    else listOf(tabCatalogo,tabAgendar)
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -160,14 +170,18 @@ fun NavGraph() {
 
             composable(Rutas.LOGIN) {
                 LoginScreen(
-                    // Tras iniciar sesión se continúa a Agendar (único camino al login)
-                    onLoginSuccess = {
-                        navController.navigate(Rutas.AGENDAR) {
+                    //el staff va a escanear, el cliente a agendar
+                    onLoginSuccess = { rol ->
+                        val destino = if(rol =="STAFF") Rutas.ESCANEAR else Rutas.AGENDAR
+                        navController.navigate(destino){
                             popUpTo(Rutas.LOGIN) { inclusive = true }
                         }
                     },
                     onNavigateToRegister = { navController.navigate(Rutas.REGISTRO) }
                 )
+            }
+            composable(Rutas.ESCANEAR){
+                EscanearScreen()
             }
 
             composable(Rutas.COMO_LLEGAR) {
