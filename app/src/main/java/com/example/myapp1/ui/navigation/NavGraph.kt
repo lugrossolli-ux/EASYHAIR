@@ -1,5 +1,6 @@
 package com.example.myapp1.ui.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
@@ -8,13 +9,17 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
+import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -23,9 +28,12 @@ import com.example.myapp1.ui.components.Header
 import com.example.myapp1.ui.screen.AgendarScreen
 import com.example.myapp1.ui.screen.CatalogScreen
 import com.example.myapp1.ui.screen.ComoLlegarScreen
+import com.example.myapp1.ui.screen.DetalleServicioScreen
+import com.example.myapp1.ui.screen.catalogoDemo
 import com.example.myapp1.ui.screen.LoginScreen
 import com.example.myapp1.ui.screen.PerfilScreen
 import com.example.myapp1.ui.screen.RegisterScreen
+import com.example.myapp1.ui.theme.Paleta
 
 private object Rutas {
     const val CATALOGO = "catalogo"
@@ -34,6 +42,7 @@ private object Rutas {
     const val LOGIN = "login"
     const val REGISTRO = "registro"
     const val COMO_LLEGAR = "como_llegar"
+    const val DETALLE = "detalle/{nombre}"
 }
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
@@ -54,7 +63,7 @@ fun NavGraph() {
     // El login no tiene botón propio: solo se pide al presionar "Agendar hora".
     // Perfil aparece recién cuando hay sesión iniciada.
     val tabs = if (isLoggedIn) listOf(tabCatalogo, tabAgendar, tabPerfil)
-               else listOf(tabCatalogo, tabAgendar)
+    else listOf(tabCatalogo, tabAgendar)
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -68,10 +77,12 @@ fun NavGraph() {
     }
 
     Scaffold(
+        containerColor = Paleta.Crema,
+        contentColor = Paleta.Texto,
         topBar = { if (showBars) Header(title = "EasyHair") },
         bottomBar = {
             if (showBars) {
-                NavigationBar {
+                NavigationBar(containerColor = Paleta.Crema) {
                     tabs.forEach { tab ->
                         NavigationBarItem(
                             selected = currentRoute == tab.route,
@@ -83,7 +94,14 @@ fun NavGraph() {
                                 }
                             },
                             icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) }
+                            label = { Text(tab.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Paleta.Morado,
+                                selectedTextColor = Paleta.Morado,
+                                indicatorColor = Paleta.Morado.copy(alpha = 0.15f),
+                                unselectedIconColor = Color.Gray,
+                                unselectedTextColor = Color.Gray
+                            )
                         )
                     }
                 }
@@ -95,7 +113,33 @@ fun NavGraph() {
             startDestination = Rutas.CATALOGO,   // Catálogo es la pantalla principal
             modifier = Modifier.padding(padding)
         ) {
-            composable(Rutas.CATALOGO) { CatalogScreen() }
+            composable(Rutas.CATALOGO) {
+                CatalogScreen(
+                    onItemClick = { item ->
+                        navController.navigate("detalle/${Uri.encode(item.nombre)}")
+                    },
+                    onComoLlegar = { navController.navigate(Rutas.COMO_LLEGAR) }
+                )
+            }
+
+            composable(
+                route = Rutas.DETALLE,
+                arguments = listOf(navArgument("nombre") { type = NavType.StringType })
+            ) { entry ->
+                val nombre = entry.arguments?.getString("nombre").orEmpty()
+                val item = catalogoDemo.flatMap { it.items }.firstOrNull { it.nombre == nombre }
+                if (item != null) {
+                    DetalleServicioScreen(
+                        item = item,
+                        onBack = { navController.popBackStack() },
+                        onAgendar = {
+                            // Misma regla que la pestaña: el login se pide recién al agendar
+                            if (isLoggedIn) goToTab(Rutas.AGENDAR)
+                            else navController.navigate(Rutas.LOGIN)
+                        }
+                    )
+                }
+            }
 
             composable(Rutas.AGENDAR) {
                 val usuarioId = token?.removePrefix("local-")?.toIntOrNull() ?: 0

@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.example.myapp1.ui.theme.Paleta
 import com.example.myapp1.util.*
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -24,8 +25,6 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
-
-private val Rojo = Color(0xFFE53935)
 
 @Composable
 fun ComoLlegarScreen(onBack: () -> Unit) {
@@ -56,19 +55,27 @@ fun ComoLlegarScreen(onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Rojo)
+            .background(Paleta.Crema)
+            .statusBarsPadding()
             .padding(20.dp)
     ) {
         TextButton(onClick = onBack) {
-            Text("← Volver", color = Color.White, fontWeight = FontWeight.Bold)
+            Text("← Volver", color = Paleta.Morado, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "cómo\nllegar",
-            color = Color.White,
-            fontSize = 48.sp,
-            lineHeight = 52.sp,
-            fontWeight = FontWeight.Bold
+            "Cómo llegar",
+            color = Paleta.Texto,
+            fontSize = 34.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 1.sp
+        )
+        Spacer(Modifier.height(10.dp))
+        Box(
+            modifier = Modifier
+                .width(60.dp)
+                .height(2.dp)
+                .background(Paleta.Dorado)
         )
         Spacer(Modifier.height(20.dp))
 
@@ -126,13 +133,13 @@ fun ComoLlegarScreen(onBack: () -> Unit) {
             )
 
             Column(Modifier.padding(16.dp)) {
-                Text(PELUQUERIA_NOMBRE, fontWeight = FontWeight.Bold, color = Color.Black)
+                Text(PELUQUERIA_NOMBRE, fontWeight = FontWeight.Bold, color = Paleta.Texto)
                 Text(PELUQUERIA_DIRECCION, color = Color.DarkGray)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     if (distancia != null) "Estás a %.1f km".format(distancia)
                     else "Activa tu ubicación para ver la distancia",
-                    color = Rojo,
+                    color = Paleta.Morado,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -142,13 +149,21 @@ fun ComoLlegarScreen(onBack: () -> Unit) {
 
         Button(
             onClick = { abrirGoogleMaps(context, miUbicacion?.latitude, miUbicacion?.longitude) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color.White,
-                contentColor = Rojo
+                containerColor = Paleta.Morado,
+                contentColor = Color.White
             )
         ) {
-            Text("Abrir ruta en Google Maps", fontWeight = FontWeight.Bold)
+            Text(
+                "ABRIR RUTA EN GOOGLE MAPS",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
+            )
         }
     }
 }
