@@ -1,5 +1,6 @@
 package com.example.myapp1.ui.screen
 
+import com.example.myapp1.ui.components.Footer
 import android.Manifest
 import android.os.Build
 import android.widget.Toast
@@ -259,6 +260,12 @@ fun AgendarScreen(
                         .align(Alignment.CenterHorizontally)
                 )
             }
+        }
+
+        // pie de página reutilizable (ui/components/Footer.kt)
+        item {
+            Spacer(Modifier.height(24.dp))
+            Footer()
         }
     }
 }

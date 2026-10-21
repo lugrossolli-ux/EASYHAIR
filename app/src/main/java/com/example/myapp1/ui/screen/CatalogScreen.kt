@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapp1.R
+import com.example.myapp1.ui.components.Footer
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -202,6 +203,11 @@ fun CatalogScreen(
 
         item {
             SeccionNosotros(onComoLlegar = onComoLlegar)
+        }
+
+        // pie de página reutilizable (ui/components/Footer.kt)
+        item {
+            Footer()
         }
     }
 }
