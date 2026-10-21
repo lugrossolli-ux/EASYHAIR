@@ -1,5 +1,11 @@
 package com.example.myapp1.ui.screen
 
+import com.example.myapp1.ui.components.Footer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Warning
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,6 +93,9 @@ fun RegisterScreen(
                 label = { Text("Nombre completo") },
                 singleLine = true,
                 isError = state.nombreError != null,
+                leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
+                // ícono de alerta solo cuando el campo tiene error
+                trailingIcon = { if (state.nombreError != null) Icon(Icons.Filled.Warning, contentDescription = "Error") },
                 supportingText = { state.nombreError?.let { Text(it) } },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -96,6 +106,9 @@ fun RegisterScreen(
                 label = { Text("Correo electrónico") },
                 singleLine = true,
                 isError = state.emailError != null,
+                leadingIcon = { Icon(Icons.Filled.Email, contentDescription = null) },
+                // ícono de alerta solo cuando el campo tiene error
+                trailingIcon = { if (state.emailError != null) Icon(Icons.Filled.Warning, contentDescription = "Error") },
                 supportingText = { state.emailError?.let { Text(it) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth()
@@ -107,6 +120,9 @@ fun RegisterScreen(
                 label = { Text("Contraseña") },
                 singleLine = true,
                 isError = state.contraseñaError != null,
+                leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+                // ícono de alerta solo cuando el campo tiene error
+                trailingIcon = { if (state.contraseñaError != null) Icon(Icons.Filled.Warning, contentDescription = "Error") },
                 supportingText = { state.contraseñaError?.let { Text(it) } },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -119,6 +135,9 @@ fun RegisterScreen(
                 label = { Text("Repetir contraseña") },
                 singleLine = true,
                 isError = state.confirmarError != null,
+                leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+                // ícono de alerta solo cuando el campo tiene error
+                trailingIcon = { if (state.confirmarError != null) Icon(Icons.Filled.Warning, contentDescription = "Error") },
                 supportingText = { state.confirmarError?.let { Text(it) } },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -153,6 +172,9 @@ fun RegisterScreen(
                     letterSpacing = 2.sp
                 )
             }
+            // pie de página reutilizable (ui/components/Footer.kt)
+            Spacer(Modifier.height(24.dp))
+            Footer()
         }
     }
 }

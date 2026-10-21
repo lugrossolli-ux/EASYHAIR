@@ -1,5 +1,10 @@
 package com.example.myapp1.ui.screen
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Warning
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
@@ -28,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.myapp1.ui.theme.Paleta
+import com.example.myapp1.ui.components.Footer
 
 @Composable
 fun PerfilScreen(
@@ -130,6 +136,9 @@ fun PerfilScreen(
                 label = { Text("Nombre") },
                 singleLine = true,
                 isError = state.nombreError != null,
+                leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
+                // ícono de alerta solo cuando el campo tiene error
+                trailingIcon = { if (state.nombreError != null) Icon(Icons.Filled.Warning, contentDescription = "Error") },
                 supportingText = { state.nombreError?.let { Text(it) } },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -140,6 +149,9 @@ fun PerfilScreen(
                 label = { Text("Correo") },
                 singleLine = true,
                 isError = state.emailError != null,
+                leadingIcon = { Icon(Icons.Filled.Email, contentDescription = null) },
+                // ícono de alerta solo cuando el campo tiene error
+                trailingIcon = { if (state.emailError != null) Icon(Icons.Filled.Warning, contentDescription = "Error") },
                 supportingText = { state.emailError?.let { Text(it) } },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -151,6 +163,9 @@ fun PerfilScreen(
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 isError = state.passwordError != null,
+                leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+                // ícono de alerta solo cuando el campo tiene error
+                trailingIcon = { if (state.passwordError != null) Icon(Icons.Filled.Warning, contentDescription = "Error") },
                 supportingText = { state.passwordError?.let { Text(it) } },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -162,6 +177,9 @@ fun PerfilScreen(
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 isError = state.confirmarError != null,
+                leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+                // ícono de alerta solo cuando el campo tiene error
+                trailingIcon = { if (state.confirmarError != null) Icon(Icons.Filled.Warning, contentDescription = "Error") },
                 supportingText = { state.confirmarError?.let { Text(it) } },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -196,5 +214,9 @@ fun PerfilScreen(
             }
           }
         }
+
+        // pie de página reutilizable (ui/components/Footer.kt)
+        Spacer(Modifier.height(32.dp))
+        Footer()
     }
 }

@@ -1,5 +1,10 @@
 package com.example.myapp1.ui.screen
 
+import com.example.myapp1.ui.components.Footer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Warning
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -87,6 +93,9 @@ fun LoginScreen(
                 label = { Text("Correo electrónico") },
                 singleLine = true,
                 isError = state.emailError != null,
+                leadingIcon = { Icon(Icons.Filled.Email, contentDescription = null) },
+                // ícono de alerta solo cuando el campo tiene error
+                trailingIcon = { if (state.emailError != null) Icon(Icons.Filled.Warning, contentDescription = "Error") },
                 supportingText = { state.emailError?.let { Text(it) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth()
@@ -99,6 +108,9 @@ fun LoginScreen(
                 label = { Text("Contraseña") },
                 singleLine = true,
                 isError = state.passwordError != null,
+                leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+                // ícono de alerta solo cuando el campo tiene error
+                trailingIcon = { if (state.passwordError != null) Icon(Icons.Filled.Warning, contentDescription = "Error") },
                 supportingText = { state.passwordError?.let { Text(it) } },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -148,6 +160,9 @@ fun LoginScreen(
                     fontWeight = FontWeight.Bold
                 )
             }
+            // pie de página reutilizable (ui/components/Footer.kt)
+            Spacer(Modifier.height(24.dp))
+            Footer()
         }
     }
 }

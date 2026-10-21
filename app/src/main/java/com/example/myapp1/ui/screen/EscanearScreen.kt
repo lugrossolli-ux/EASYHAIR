@@ -1,5 +1,6 @@
 package com.example.myapp1.ui.screen
 
+import com.example.myapp1.ui.components.Footer
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
@@ -121,5 +122,9 @@ fun EscanearScreen() {
         AnimatedVisibility(visible = error != null) {
             Text(error ?: "", color = Color.Red)
         }
+
+        // pie de página reutilizable: weight(1f) empuja el Footer al final de la pantalla
+        Spacer(Modifier.weight(1f))
+        Footer()
     }
 }
