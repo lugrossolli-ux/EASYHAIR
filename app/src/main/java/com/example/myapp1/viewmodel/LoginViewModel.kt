@@ -8,9 +8,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myapp1.data.TokenDataStore
-import com.example.myapp1.data.local.database.AppDatabase
 import com.example.myapp1.model.LoginModel
+import com.example.myapp1.network.RetrofitClient
+import com.example.myapp1.network.model.LoginRequest
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
 
 class LoginViewModel : ViewModel() {
     var uiState by mutableStateOf(LoginModel())
@@ -48,15 +51,19 @@ class LoginViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
-            val user = AppDatabase.getDatabase(context).usuarioDao().getUserByEmail(email)
-            if (user != null && user.password == password) {
+            try {
+                val resp = RetrofitClient.api.login(LoginRequest(correo = email, password = password))
                 errorMensaje = null
-                //si el correo es de la peluqueria es staff, si no es cliente (esto será temporal para probar la camara y qr)
-                val rol = if (email.endsWith("@easyhair.cl")) "STAFF" else "CLIENTE"
-                TokenDataStore.saveToken(context, "local-${user.id}", listOf(rol))
+                // ajusta el mapeo si el backend devuelve otro texto de rol (ej. "TRABAJADOR")
+                val rol = if (resp.rol.equals("STAFF", ignoreCase = true)) "STAFF" else "CLIENTE"
+                TokenDataStore.saveToken(context, resp.token, listOf(rol))
                 onSuccess(rol)
-            } else {
-                errorMensaje = "Correo o contraseña incorrectos."
+            } catch (e: HttpException) {
+                errorMensaje = if (e.code() == 400 || e.code() == 401 || e.code() == 403)
+                    "Correo o contraseña incorrectos."
+                else "Error del servidor (${e.code()})."
+            } catch (e: IOException) {
+                errorMensaje = "No se pudo conectar con el servidor."
             }
         }
     }
