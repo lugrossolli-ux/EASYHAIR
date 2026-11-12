@@ -8,6 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myapp1.data.TokenDataStore
+import com.example.myapp1.data.local.database.AppDatabase
+import com.example.myapp1.data.local.entity.UsuarioEntity
 import com.example.myapp1.model.LoginModel
 import com.example.myapp1.network.RetrofitClient
 import com.example.myapp1.network.model.LoginRequest
@@ -54,8 +56,17 @@ class LoginViewModel : ViewModel() {
             try {
                 val resp = RetrofitClient.api.login(LoginRequest(correo = email, password = password))
                 errorMensaje = null
-                // ajusta el mapeo si el backend devuelve otro texto de rol (ej. "TRABAJADOR")
-                val rol = if (resp.rol.equals("STAFF", ignoreCase = true)) "STAFF" else "CLIENTE"
+                val u = resp.usuario
+                val rol = if (u.rol.equals("STAFF", ignoreCase = true)) "STAFF" else "CLIENTE"
+
+                // guarda el usuario del backend en Room (sin contraseña)
+                val dao = AppDatabase.getDatabase(context).usuarioDao()
+                dao.borrarTodos()
+                dao.guardarUsuario(
+                    UsuarioEntity(id = u.id.toInt(), name = u.nombre, email = u.correo, rol = rol)
+                )
+
+                // guarda el token
                 TokenDataStore.saveToken(context, resp.token, listOf(rol))
                 onSuccess(rol)
             } catch (e: HttpException) {

@@ -17,10 +17,8 @@ class PerfilViewModel : ViewModel() {
     var uiState by mutableStateOf(PerfilModel())
         private set
 
-    fun onNombreChanged(nombre : String){
-
+    fun onNombreChanged(nombre: String) {
         uiState = uiState.copy(nombre = nombre, nombreError = null)
-
     }
 
     fun onEmailChanged(email: String) {
@@ -36,12 +34,12 @@ class PerfilViewModel : ViewModel() {
     }
 
     // carga los datos guardados (también sirve para "Cancelar")
-    fun cargarUsuario(context : Context, usuarioId: Int){
-        viewModelScope.launch{
+    fun cargarUsuario(context: Context, usuarioId: Int) {
+        viewModelScope.launch {
             val db = AppDatabase.getDatabase(context)
             val usuario = db.usuarioDao().getUserById(usuarioId)
 
-            if (usuario != null){
+            if (usuario != null) {
                 uiState = PerfilModel(nombre = usuario.name, email = usuario.email)
             }
         }
@@ -50,8 +48,6 @@ class PerfilViewModel : ViewModel() {
     fun onGuardarClick(context: Context, usuarioId: Int, onSuccess: () -> Unit) {
         val nombre = uiState.nombre.trim()
         val email = uiState.email.trim().lowercase()
-        val password = uiState.password
-        val confirmar = uiState.confirmar
 
         // validación por campo
         val nombreError = when {
@@ -64,17 +60,9 @@ class PerfilViewModel : ViewModel() {
             !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> "El correo no es válido"
             else -> null
         }
-        // la contraseña es opcional: solo se revisa si escribió una nueva
-        val passwordError = if (password.isNotBlank() && password.length < 6) "Debe tener al menos 6 caracteres" else null
-        val confirmarError = if (password.isNotBlank() && password != confirmar) "Las contraseñas no coinciden" else null
 
-        if (nombreError != null || emailError != null || passwordError != null || confirmarError != null) {
-            uiState = uiState.copy(
-                nombreError = nombreError,
-                emailError = emailError,
-                passwordError = passwordError,
-                confirmarError = confirmarError
-            )
+        if (nombreError != null || emailError != null) {
+            uiState = uiState.copy(nombreError = nombreError, emailError = emailError)
             return
         }
 
@@ -88,9 +76,7 @@ class PerfilViewModel : ViewModel() {
             } else {
                 val usuario = dao.getUserById(usuarioId)
                 if (usuario != null) {
-                    // si no escribió contraseña nueva, se queda la anterior
-                    val nuevaPassword = if (password.isBlank()) usuario.password else password
-                    dao.actualizarUsuario(usuario.copy(name = nombre, email = email, password = nuevaPassword))
+                    dao.actualizarUsuario(usuario.copy(name = nombre, email = email))
                     uiState = uiState.copy(password = "", confirmar = "")
                     onSuccess()
                 }
@@ -98,9 +84,10 @@ class PerfilViewModel : ViewModel() {
         }
     }
 
-    // cerrar sesión: borra el token guardado
+    // cerrar sesión: borra el usuario de Room y el token guardado
     fun logout(context: Context, onDone: () -> Unit) {
         viewModelScope.launch {
+            AppDatabase.getDatabase(context).usuarioDao().borrarTodos()
             TokenDataStore.clearToken(context)
             onDone()
         }
