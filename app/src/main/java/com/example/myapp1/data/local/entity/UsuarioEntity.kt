@@ -6,8 +6,8 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "users", indices = [Index(value = ["email"], unique = true)])
 data class UsuarioEntity(
-    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    @PrimaryKey val id: Int,
     val name: String,
     val email: String,
-    val password: String
+    val rol: String
 )

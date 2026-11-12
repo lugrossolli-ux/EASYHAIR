@@ -9,7 +9,7 @@ import com.example.myapp1.data.local.dao.UsuarioDao
 import com.example.myapp1.data.local.entity.ReservaEntity
 import com.example.myapp1.data.local.entity.UsuarioEntity
 
-@Database(entities = [UsuarioEntity::class, ReservaEntity::class], version = 2, exportSchema = false)
+@Database(entities = [UsuarioEntity::class, ReservaEntity::class], version = 3, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun usuarioDao(): UsuarioDao
@@ -25,7 +25,9 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "easyhair_database.db"
-                ).build()
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
                 INSTANCE = instance
                 instance
             }
