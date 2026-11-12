@@ -1,10 +1,15 @@
 package com.example.myapp1.network
 
+import com.example.myapp1.network.model.ActualizarUsuarioRequest
 import com.example.myapp1.network.model.AuthResponse
 import com.example.myapp1.network.model.LoginRequest
-import retrofit2.http.Body
-import retrofit2.http.POST
 import com.example.myapp1.network.model.RegistroRequest
+import com.example.myapp1.network.model.UsuarioResponse
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
 
 // Rutas relativas a BASE_URL (gateway): http://<host>:8080/api/
 interface ApiService {
@@ -13,4 +18,13 @@ interface ApiService {
 
     @POST("auth/registro")
     suspend fun registro(@Body request: RegistroRequest): AuthResponse
+
+    @GET("usuarios/{id}")
+    suspend fun getUsuario(@Path("id") id: Long): UsuarioResponse
+
+    @PUT("usuarios/{id}")
+    suspend fun actualizarUsuario(
+        @Path("id") id: Long,
+        @Body request: ActualizarUsuarioRequest
+    ): UsuarioResponse
 }
