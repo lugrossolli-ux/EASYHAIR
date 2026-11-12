@@ -78,7 +78,7 @@ class EscanearViewModel : ViewModel() {
                 atendida = true
             } catch (e: HttpException) {
                 error = when (e.code()) {
-                    409 -> "Esta reserva ya no está pendiente (ya fue atendida o cancelada)."
+                    409 -> leerMensaje(e) ?: "Esta reserva ya no se puede atender."
                     404 -> "No se encontró esa reserva."
                     401 -> "Tu sesión venció. Cierra sesión y vuelve a entrar."
                     else -> leerMensaje(e) ?: "Error del servidor (${e.code()})."

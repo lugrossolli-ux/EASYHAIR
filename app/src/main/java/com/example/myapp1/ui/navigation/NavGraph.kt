@@ -1,6 +1,5 @@
 package com.example.myapp1.ui.navigation
 
-import android.net.Uri
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -50,7 +49,7 @@ private object Rutas {
     const val LOGIN = "login"
     const val REGISTRO = "registro"
     const val COMO_LLEGAR = "como_llegar"
-    const val DETALLE = "detalle/{nombre}"
+    const val DETALLE = "detalle/{id}"
 
     const val ESCANEAR = "escanear"
 }
@@ -140,8 +139,9 @@ fun NavGraph() {
             composable(Rutas.CATALOGO) {
                 CatalogScreen(
                     viewModel = catalogoViewModel,
+                    // se navega con el id que viene de la API
                     onItemClick = { item ->
-                        navController.navigate("detalle/${Uri.encode(item.nombre)}")
+                        item.id?.let { id -> navController.navigate("detalle/$id") }
                     },
                     onComoLlegar = { navController.navigate(Rutas.COMO_LLEGAR) }
                 )
@@ -149,12 +149,14 @@ fun NavGraph() {
 
             composable(
                 route = Rutas.DETALLE,
-                arguments = listOf(navArgument("nombre") { type = NavType.StringType })
+                // el argumento es un Long llamado "id"
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
             ) { entry ->
-                val nombre = entry.arguments?.getString("nombre").orEmpty()
+                val id = entry.arguments?.getLong("id")
                 val servicios by catalogoViewModel.servicios.collectAsState()
+                // se busca por id en lo que viene de la API
                 val item = construirCatalogo(servicios).flatMap { it.items }
-                    .firstOrNull { it.nombre == nombre }
+                    .firstOrNull { it.id == id }
                 if (item != null) {
                     DetalleServicioScreen(
                         item = item,
