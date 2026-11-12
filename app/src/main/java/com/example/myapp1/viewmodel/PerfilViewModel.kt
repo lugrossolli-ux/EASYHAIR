@@ -169,10 +169,12 @@ class PerfilViewModel : ViewModel() {
         }
     }
 
-    // cerrar sesión: borra el usuario de Room y el token guardado
+    // cerrar sesión: borra el usuario y las reservas guardadas de Room, y el token
     fun logout(context: Context, onDone: () -> Unit) {
         viewModelScope.launch {
-            AppDatabase.getDatabase(context).usuarioDao().borrarTodos()
+            val db = AppDatabase.getDatabase(context)
+            db.usuarioDao().borrarTodos()
+            db.reservaDao().borrarTodas()
             TokenDataStore.clearToken(context)
             onDone()
         }

@@ -1,16 +1,19 @@
 package com.example.myapp1.viewmodel
 
+import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myapp1.data.local.database.AppDatabase
+import com.example.myapp1.data.local.entity.ReservaEntity
 import com.example.myapp1.model.AgendaModel
 import com.example.myapp1.model.DiaOpcion
 import com.example.myapp1.network.RetrofitClient
 import com.example.myapp1.network.model.ReservaRequest
+import com.example.myapp1.network.model.ReservaResponse
 import com.example.myapp1.ui.screen.ItemPrecio
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -20,8 +23,9 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.roundToInt
 
-class AgendaViewModel : ViewModel() {
+class AgendaViewModel(application: Application) : AndroidViewModel(application) {
 
     var uiState by mutableStateOf(AgendaModel())
         private set
@@ -31,6 +35,9 @@ class AgendaViewModel : ViewModel() {
 
     // horario de atención: 10:00 a 19:00, bloques de 1 hora (última hora 18:00)
     val horas = listOf("10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00")
+
+    private val mensajeSinConexionConCache =
+        "Sin conexión: mostrando tus últimas reservas guardadas."
 
     private fun generarDias(): List<DiaOpcion> {
         val zona = TimeZone.getTimeZone("America/Santiago")
@@ -49,6 +56,34 @@ class AgendaViewModel : ViewModel() {
         }
         return lista
     }
+
+    // ---------- conversión entre la API y Room ----------
+
+    private fun ReservaResponse.aEntidad() = ReservaEntity(
+        id = id,
+        usuarioId = usuarioId.toInt(),
+        servicio = servicios,
+        precio = (total ?: 0.0).roundToInt(),
+        fecha = fecha,
+        hora = hora,
+        estado = estado,
+        nombrePeluquero = nombrePeluquero
+    )
+
+    private fun ReservaEntity.aRespuesta() = ReservaResponse(
+        id = id,
+        usuarioId = usuarioId.toLong(),
+        nombreCliente = null,
+        correoCliente = null,
+        peluqueroId = null,
+        nombrePeluquero = nombrePeluquero,
+        servicios = servicio,
+        total = precio.toDouble(),
+        fecha = fecha,
+        hora = hora,
+        estado = estado,
+        fechaCreacion = null
+    )
 
     fun onServicioToggled(item: ItemPrecio) {
         val actuales = uiState.servicios
@@ -102,22 +137,43 @@ class AgendaViewModel : ViewModel() {
         }
     }
 
+    // Carga las reservas desde la API y las guarda en Room.
+    // Si no hay conexión, muestra las últimas que quedaron guardadas.
     fun cargarMisReservas(usuarioId: Int) {
         viewModelScope.launch {
+            val dao = AppDatabase.getDatabase(getApplication()).reservaDao()
             try {
                 val lista = RetrofitClient.api.getReservasUsuario(usuarioId.toLong())
                 // las más nuevas primero
                 val ordenadas = lista.sortedWith(
-                    compareByDescending<com.example.myapp1.network.model.ReservaResponse> { it.fecha }
+                    compareByDescending<ReservaResponse> { it.fecha }
                         .thenByDescending { it.hora }
                 )
-                uiState = uiState.copy(misReservas = ordenadas)
+
+                // actualiza la caché de este usuario
+                dao.borrarDeUsuario(usuarioId)
+                dao.guardarReservas(ordenadas.map { it.aEntidad() })
+
+                // si estaba el aviso de "sin conexión", se quita
+                val limpiarAviso = uiState.errorMensaje == mensajeSinConexionConCache
+                uiState = uiState.copy(
+                    misReservas = ordenadas,
+                    errorMensaje = if (limpiarAviso) null else uiState.errorMensaje
+                )
             } catch (e: HttpException) {
                 uiState = uiState.copy(
                     errorMensaje = leerMensaje(e) ?: "Error del servidor (${e.code()})."
                 )
             } catch (e: IOException) {
-                uiState = uiState.copy(errorMensaje = "No se pudo conectar con el servidor.")
+                val guardadas = dao.reservasGuardadas(usuarioId).map { it.aRespuesta() }
+                uiState = uiState.copy(
+                    misReservas = guardadas,
+                    errorMensaje = if (guardadas.isEmpty()) {
+                        "No se pudo conectar con el servidor."
+                    } else {
+                        mensajeSinConexionConCache
+                    }
+                )
             }
         }
     }
@@ -165,7 +221,7 @@ class AgendaViewModel : ViewModel() {
                     )
                 )
 
-                // limpia el formulario y recarga la lista
+                // limpia el formulario y recarga la lista (esto también actualiza la caché)
                 uiState = AgendaModel(misReservas = uiState.misReservas)
                 cargarMisReservas(usuarioId)
                 onSuccess()
@@ -199,6 +255,7 @@ class AgendaViewModel : ViewModel() {
             try {
                 RetrofitClient.api.cancelarReserva(reservaId)
                 uiState = uiState.copy(errorMensaje = null)
+                // recarga la lista (esto también actualiza la caché)
                 cargarMisReservas(usuarioId)
                 // la hora cancelada vuelve a quedar libre
                 if (uiState.fecha.isNotBlank()) cargarDisponibilidad()
