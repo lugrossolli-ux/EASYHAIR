@@ -277,9 +277,11 @@ fun NavGraph() {
 
             composable(Rutas.REGISTRO) {
                 RegisterScreen(
-                    // el registro ya guardó el token y el usuario: entra directo como cliente
-                    onRegistered = {
-                        navController.navigate(Rutas.AGENDAR) {
+                    // el registro ya guardó el token y el usuario: entra directo
+                    // (igual que en el login: el staff va a su agenda, el cliente a agendar)
+                    onRegistered = { rol ->
+                        val destino = if (rol == "STAFF") Rutas.AGENDA_HOY else Rutas.AGENDAR
+                        navController.navigate(destino) {
                             popUpTo(Rutas.LOGIN) { inclusive = true }
                         }
                     }
