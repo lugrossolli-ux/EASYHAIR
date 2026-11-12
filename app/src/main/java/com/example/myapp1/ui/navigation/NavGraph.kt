@@ -49,7 +49,7 @@ private object Rutas {
     const val LOGIN = "login"
     const val REGISTRO = "registro"
     const val COMO_LLEGAR = "como_llegar"
-    const val DETALLE = "detalle/{id}"   // CAMBIO: antes era detalle/{nombre}
+    const val DETALLE = "detalle/{id}"
 
     const val ESCANEAR = "escanear"
 }
@@ -139,7 +139,7 @@ fun NavGraph() {
             composable(Rutas.CATALOGO) {
                 CatalogScreen(
                     viewModel = catalogoViewModel,
-                    // CAMBIO: se navega con el id que viene de la API
+                    // se navega con el id que viene de la API
                     onItemClick = { item ->
                         item.id?.let { id -> navController.navigate("detalle/$id") }
                     },
@@ -149,12 +149,12 @@ fun NavGraph() {
 
             composable(
                 route = Rutas.DETALLE,
-                // CAMBIO: el argumento ahora es un Long llamado "id"
+                // el argumento es un Long llamado "id"
                 arguments = listOf(navArgument("id") { type = NavType.LongType })
             ) { entry ->
                 val id = entry.arguments?.getLong("id")
                 val servicios by catalogoViewModel.servicios.collectAsState()
-                // CAMBIO: se busca por id en lo que viene de la API
+                // se busca por id en lo que viene de la API
                 val item = construirCatalogo(servicios).flatMap { it.items }
                     .firstOrNull { it.id == id }
                 if (item != null) {
