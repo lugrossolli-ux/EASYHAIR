@@ -3,7 +3,9 @@ package com.example.myapp1.network
 import com.example.myapp1.network.model.ActualizarUsuarioRequest
 import com.example.myapp1.network.model.AuthResponse
 import com.example.myapp1.network.model.LoginRequest
+import com.example.myapp1.network.model.Peluquero
 import com.example.myapp1.network.model.RegistroRequest
+import com.example.myapp1.network.model.Servicio
 import com.example.myapp1.network.model.UsuarioResponse
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -27,4 +29,10 @@ interface ApiService {
         @Path("id") id: Long,
         @Body request: ActualizarUsuarioRequest
     ): UsuarioResponse
+
+    @GET("servicios")
+    suspend fun getServicios(): List<Servicio>
+
+    @GET("peluqueros")
+    suspend fun getPeluqueros(): List<Peluquero>
 }
