@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -20,12 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
-import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.myapp1.data.TokenDataStore
 import com.example.myapp1.data.local.database.AppDatabase
 import com.example.myapp1.ui.components.Header
@@ -33,13 +35,13 @@ import com.example.myapp1.ui.screen.AgendarScreen
 import com.example.myapp1.ui.screen.CatalogScreen
 import com.example.myapp1.ui.screen.ComoLlegarScreen
 import com.example.myapp1.ui.screen.DetalleServicioScreen
-import com.example.myapp1.ui.screen.catalogoDemo
+import com.example.myapp1.ui.screen.EscanearScreen
 import com.example.myapp1.ui.screen.LoginScreen
 import com.example.myapp1.ui.screen.PerfilScreen
 import com.example.myapp1.ui.screen.RegisterScreen
+import com.example.myapp1.ui.screen.construirCatalogo
 import com.example.myapp1.ui.theme.Paleta
-import androidx.compose.material.icons.filled.Search
-import com.example.myapp1.ui.screen.EscanearScreen
+import com.example.myapp1.viewmodel.CatalogoViewModel
 
 private object Rutas {
     const val CATALOGO = "catalogo"
@@ -64,6 +66,7 @@ private val tabEscanear = Tab(Rutas.ESCANEAR, "Escanear QR", Icons.Filled.Search
 @Composable
 fun NavGraph() {
     val navController = rememberNavController()
+    val catalogoViewModel: CatalogoViewModel = viewModel()
     val context = LocalContext.current
 
     // Sesión: hay token guardado = logueado
@@ -74,14 +77,14 @@ fun NavGraph() {
     val usuarioFlow = remember { AppDatabase.getDatabase(context).usuarioDao().usuarioActual() }
     val usuario by usuarioFlow.collectAsState(initial = null)
 
-    //rol guardado al iniciar sesión
+    // rol guardado al iniciar sesión
     val roles by TokenDataStore.getRoles(context).collectAsState(initial = emptyList())
     val isStaff = "STAFF" in roles
 
-    //staff: escanea QR/ cliente logueado: agenda / sin sesión: catalogo y agendar
+    // staff: escanea QR / cliente logueado: agenda / sin sesión: catalogo y agendar
     val tabs = if (isStaff) listOf(tabCatalogo, tabEscanear, tabPerfil)
     else if (isLoggedIn) listOf(tabCatalogo, tabAgendar, tabPerfil)
-    else listOf(tabCatalogo,tabAgendar)
+    else listOf(tabCatalogo, tabAgendar)
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -136,6 +139,7 @@ fun NavGraph() {
         ) {
             composable(Rutas.CATALOGO) {
                 CatalogScreen(
+                    viewModel = catalogoViewModel,
                     onItemClick = { item ->
                         navController.navigate("detalle/${Uri.encode(item.nombre)}")
                     },
@@ -148,7 +152,9 @@ fun NavGraph() {
                 arguments = listOf(navArgument("nombre") { type = NavType.StringType })
             ) { entry ->
                 val nombre = entry.arguments?.getString("nombre").orEmpty()
-                val item = catalogoDemo.flatMap { it.items }.firstOrNull { it.nombre == nombre }
+                val servicios by catalogoViewModel.servicios.collectAsState()
+                val item = construirCatalogo(servicios).flatMap { it.items }
+                    .firstOrNull { it.nombre == nombre }
                 if (item != null) {
                     DetalleServicioScreen(
                         item = item,
@@ -184,17 +190,17 @@ fun NavGraph() {
 
             composable(Rutas.LOGIN) {
                 LoginScreen(
-                    //el staff va a escanear, el cliente a agendar
+                    // el staff va a escanear, el cliente a agendar
                     onLoginSuccess = { rol ->
-                        val destino = if(rol =="STAFF") Rutas.ESCANEAR else Rutas.AGENDAR
-                        navController.navigate(destino){
+                        val destino = if (rol == "STAFF") Rutas.ESCANEAR else Rutas.AGENDAR
+                        navController.navigate(destino) {
                             popUpTo(Rutas.LOGIN) { inclusive = true }
                         }
                     },
                     onNavigateToRegister = { navController.navigate(Rutas.REGISTRO) }
                 )
             }
-            composable(Rutas.ESCANEAR){
+            composable(Rutas.ESCANEAR) {
                 EscanearScreen()
             }
 
