@@ -20,6 +20,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -32,20 +36,33 @@ import com.example.myapp1.ui.theme.Paleta
 import com.example.myapp1.util.mostrarNotificacion
 import com.example.myapp1.util.vibrar
 import com.example.myapp1.viewmodel.AgendaViewModel
+import com.example.myapp1.viewmodel.CatalogoViewModel
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asImageBitmap
+import com.example.myapp1.network.model.ReservaResponse
 import com.example.myapp1.util.generarQr
-import com.example.myapp1.util.textoQr
+import kotlin.math.roundToInt
 
 @Composable
 fun AgendarScreen(
     usuarioId: Int,
     onReservaExitosa: () -> Unit,
-    viewModel: AgendaViewModel = viewModel()
+    viewModel: AgendaViewModel = viewModel(),
+    catalogoViewModel: CatalogoViewModel = viewModel()
 ) {
     val state = viewModel.uiState
     val context = LocalContext.current
+
+    // servicios y peluqueros vienen de la API
+    val servicios by catalogoViewModel.servicios.collectAsState()
+    val peluqueros by catalogoViewModel.peluqueros.collectAsState()
+    val cargandoCatalogo by catalogoViewModel.cargando.collectAsState()
+    val errorCatalogo by catalogoViewModel.error.collectAsState()
+    val categorias = remember(servicios) { construirCatalogo(servicios) }
+
+    // reserva que el usuario quiere cancelar (para pedir confirmación)
+    var reservaACancelar by remember { mutableStateOf<ReservaResponse?>(null) }
 
     // pide el permiso de notificaciones (solo existe desde Android 13)
     val permisoLauncher = rememberLauncherForActivityResult(
@@ -56,6 +73,11 @@ fun AgendarScreen(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permisoLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+
+    // carga las reservas del usuario al entrar a la pantalla
+    LaunchedEffect(usuarioId) {
+        viewModel.cargarMisReservas(usuarioId)
     }
 
     LazyColumn(
@@ -81,8 +103,30 @@ fun AgendarScreen(
             Text("1. Elige uno o más servicios", style = MaterialTheme.typography.titleMedium)
         }
 
+        // mientras no hay servicios: cargando, error o lista vacía
+        if (categorias.isEmpty()) {
+            item {
+                Spacer(Modifier.height(12.dp))
+                when {
+                    cargandoCatalogo -> CircularProgressIndicator(color = Paleta.Morado)
+                    errorCatalogo != null -> {
+                        Text(errorCatalogo ?: "", color = Color.Red)
+                        Spacer(Modifier.height(8.dp))
+                        Button(
+                            onClick = { catalogoViewModel.cargar() },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Paleta.Morado)
+                        ) {
+                            Text("Reintentar")
+                        }
+                    }
+                    else -> Text("Por ahora no hay servicios disponibles.", color = Color.Gray)
+                }
+            }
+        }
+
         // servicio
-        items(catalogoDemo) { categoria ->
+        items(categorias) { categoria ->
             Spacer(Modifier.height(12.dp))
             Box(
                 modifier = Modifier
@@ -119,15 +163,36 @@ fun AgendarScreen(
             }
             Spacer(Modifier.height(24.dp))
 
+            // peluquero
+            Text("2. Elige peluquero", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    OpcionChip(
+                        texto = "Sin preferencia",
+                        seleccionado = state.peluqueroId == null,
+                        onClick = { viewModel.onPeluqueroSelected(null, "") }
+                    )
+                }
+                items(peluqueros) { p ->
+                    OpcionChip(
+                        texto = p.nombre,
+                        seleccionado = state.peluqueroId == p.id,
+                        onClick = { viewModel.onPeluqueroSelected(p.id, p.nombre) }
+                    )
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+
             // día
-            Text("2. Elige el día", style = MaterialTheme.typography.titleMedium)
+            Text("3. Elige el día", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(viewModel.dias) { dia ->
                     OpcionChip(
-                        texto = dia,
-                        seleccionado = state.fecha == dia,
-                        onClick = { viewModel.onFechaSelected(context, dia) }
+                        texto = dia.etiqueta,
+                        seleccionado = state.fecha == dia.fecha,
+                        onClick = { viewModel.onFechaSelected(dia.fecha) }
                     )
                 }
             }
@@ -137,23 +202,32 @@ fun AgendarScreen(
             Spacer(Modifier.height(24.dp))
 
             // hora
-            Text("3. Elige la hora", style = MaterialTheme.typography.titleMedium)
+            Text("4. Elige la hora", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             if (state.fecha.isBlank()) {
                 Text("Primero elige un día.", color = Color.Gray)
             }
             // las horas aparecen con animación cuando se elige un día
             AnimatedVisibility(visible = state.fecha.isNotBlank()) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(viewModel.horas) { hora ->
-                        // las horas ocupadas quedan desactivadas
-                        val libre = !state.horasOcupadas.contains(hora)
-                        OpcionChip(
-                            texto = hora,
-                            seleccionado = state.hora == hora,
-                            enabled = libre,
-                            onClick = { viewModel.onHoraSelected(hora) }
-                        )
+                Column {
+                    if (state.cargandoHoras) {
+                        Text("Buscando horas libres...", color = Color.Gray)
+                        Spacer(Modifier.height(8.dp))
+                    } else if (state.horasDisponibles.isEmpty()) {
+                        Text("No hay horas libres ese día.", color = Color.Gray)
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(viewModel.horas) { hora ->
+                            // solo se pueden elegir las horas que la API dice que están libres
+                            val libre = state.horasDisponibles.contains(hora)
+                            OpcionChip(
+                                texto = hora,
+                                seleccionado = state.hora == hora,
+                                enabled = libre && !state.cargandoHoras,
+                                onClick = { viewModel.onHoraSelected(hora) }
+                            )
+                        }
                     }
                 }
             }
@@ -162,39 +236,52 @@ fun AgendarScreen(
             }
             Spacer(Modifier.height(24.dp))
 
+            // texto del día elegido (ej. "Lun 20/11")
+            val diaTexto = viewModel.dias.firstOrNull { it.fecha == state.fecha }?.etiqueta ?: state.fecha
+
             // resumen y total: aparece animado y crece suave al agregar servicios
             AnimatedVisibility(visible = state.servicios.isNotEmpty()) {
-              Column {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateContentSize()
-                        .background(Paleta.MoradoSuave, RoundedCornerShape(12.dp))
-                        .padding(16.dp)
-                ) {
-                    Text("Resumen", fontWeight = FontWeight.Bold, color = Paleta.Texto)
-                    Text(
-                        "Servicios: ${state.servicios.joinToString { it.nombre }}",
-                        color = Paleta.Texto
-                    )
-                    Text("Día: ${state.fecha}", color = Paleta.Texto)
-                    Text("Hora: ${state.hora}", color = Paleta.Texto)
-                    // el total cambia con animación cada vez que sube o baja
-                    AnimatedContent(targetState = state.precioTotal, label = "total") { total ->
+                Column {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateContentSize()
+                            .background(Paleta.MoradoSuave, RoundedCornerShape(12.dp))
+                            .padding(16.dp)
+                    ) {
+                        Text("Resumen", fontWeight = FontWeight.Bold, color = Paleta.Texto)
                         Text(
-                            "Total: ${formatoPrecio(total)}",
-                            fontWeight = FontWeight.Bold,
+                            "Servicios: ${state.servicios.joinToString { it.nombre }}",
                             color = Paleta.Texto
                         )
+                        Text(
+                            "Peluquero: ${state.peluqueroNombre.ifBlank { "Sin preferencia" }}",
+                            color = Paleta.Texto
+                        )
+                        Text("Día: $diaTexto", color = Paleta.Texto)
+                        Text("Hora: ${state.hora}", color = Paleta.Texto)
+                        // el total cambia con animación cada vez que sube o baja
+                        AnimatedContent(targetState = state.precioTotal, label = "total") { total ->
+                            Text(
+                                "Total: ${formatoPrecio(total)}",
+                                fontWeight = FontWeight.Bold,
+                                color = Paleta.Texto
+                            )
+                        }
                     }
+                    Spacer(Modifier.height(16.dp))
                 }
-                Spacer(Modifier.height(16.dp))
-              }
+            }
+
+            // error general (sin conexión, sesión vencida, etc.)
+            if (state.errorMensaje != null) {
+                Text(state.errorMensaje, color = Color.Red)
+                Spacer(Modifier.height(8.dp))
             }
 
             Button(
                 onClick = {
-                    val mensaje = "${state.fecha} a las ${state.hora}"
+                    val mensaje = "$diaTexto a las ${state.hora}"
                     viewModel.onAgendarClick(context, usuarioId) {
                         Toast.makeText(context, "¡Hora agendada!", Toast.LENGTH_SHORT).show()
                         vibrar(context, 500)
@@ -202,6 +289,7 @@ fun AgendarScreen(
                         onReservaExitosa()
                     }
                 },
+                enabled = !state.guardando,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
@@ -212,7 +300,7 @@ fun AgendarScreen(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(
-                    "AGENDAR HORA",
+                    if (state.guardando) "AGENDANDO..." else "AGENDAR HORA",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp
@@ -224,7 +312,7 @@ fun AgendarScreen(
             Text("Mis horas agendadas", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
-                onClick = { viewModel.cargarMisReservas(context, usuarioId) },
+                onClick = { viewModel.cargarMisReservas(usuarioId) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
@@ -232,12 +320,13 @@ fun AgendarScreen(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Paleta.Morado),
                 border = BorderStroke(1.dp, Paleta.Morado)
             ) {
-                Text("Ver mis horas agendadas", fontWeight = FontWeight.Bold)
+                Text("Actualizar mis horas", fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
         }
 
         items(state.misReservas) { reserva ->
+            val pendiente = reserva.estado == "PENDIENTE"
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -245,20 +334,43 @@ fun AgendarScreen(
                     .background(Paleta.MoradoSuave, RoundedCornerShape(12.dp))
                     .padding(12.dp)
             ) {
-                Text(reserva.servicio, fontWeight = FontWeight.Bold, color = Paleta.Texto)
+                Text(reserva.servicios, fontWeight = FontWeight.Bold, color = Paleta.Texto)
                 Text("${reserva.fecha} a las ${reserva.hora}", color = Paleta.Texto)
-                Text(formatoPrecio(reserva.precio), color = Paleta.Texto)
-
-                Spacer(Modifier.height(8.dp))
-                //QR de la reserva (se genera una sola vez por reserva)
-                val qr = remember(reserva.id) { generarQr(textoQr(reserva))}
-                Image(
-                    bitmap = qr.asImageBitmap(),
-                    contentDescription = "QR de la reserva",
-                    modifier = Modifier
-                        .size(160.dp)
-                        .align(Alignment.CenterHorizontally)
+                reserva.nombrePeluquero?.let {
+                    Text("Peluquero/a: $it", color = Paleta.Texto)
+                }
+                Text(formatoPrecio((reserva.total ?: 0.0).roundToInt()), color = Paleta.Texto)
+                Text(
+                    "Estado: ${textoEstado(reserva.estado)}",
+                    fontWeight = FontWeight.Bold,
+                    color = Paleta.Texto
                 )
+
+                // el QR y el botón de cancelar solo se muestran si la reserva está pendiente
+                if (pendiente) {
+                    Spacer(Modifier.height(8.dp))
+                    // QR de la reserva (se genera una sola vez por reserva)
+                    val qr = remember(reserva.id) {
+                        generarQr("EASYHAIR|${reserva.id}|${reserva.servicios}|${reserva.fecha}|${reserva.hora}")
+                    }
+                    Image(
+                        bitmap = qr.asImageBitmap(),
+                        contentDescription = "QR de la reserva",
+                        modifier = Modifier
+                            .size(160.dp)
+                            .align(Alignment.CenterHorizontally)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { reservaACancelar = reserva },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red),
+                        border = BorderStroke(1.dp, Color.Red)
+                    ) {
+                        Text("Cancelar reserva")
+                    }
+                }
             }
         }
 
@@ -267,7 +379,39 @@ fun AgendarScreen(
             Spacer(Modifier.height(24.dp))
             Footer()
         }
+
+        // confirmación antes de cancelar una reserva
+        item {
+            reservaACancelar?.let { r ->
+                AlertDialog(
+                    onDismissRequest = { reservaACancelar = null },
+                    title = { Text("Cancelar reserva") },
+                    text = { Text("¿Seguro que quieres cancelar tu hora del ${r.fecha} a las ${r.hora}?") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            viewModel.cancelarReserva(r.id, usuarioId)
+                            reservaACancelar = null
+                        }) {
+                            Text("Sí, cancelar")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { reservaACancelar = null }) {
+                            Text("No")
+                        }
+                    }
+                )
+            }
+        }
     }
+}
+
+private fun textoEstado(estado: String): String = when (estado) {
+    "PENDIENTE" -> "Pendiente"
+    "ATENDIDA" -> "Atendida"
+    "CANCELADA" -> "Cancelada"
+    "NO_ASISTIO" -> "No asistió"
+    else -> estado
 }
 
 /** Botón de día u hora: relleno morado si está elegido, borde morado si no. */
