@@ -50,9 +50,16 @@ interface ApiService {
     @POST("reservas")
     suspend fun crearReserva(@Body request: ReservaRequest): ReservaResponse
 
+    @GET("reservas/{id}")
+    suspend fun getReserva(@Path("id") id: Long): ReservaResponse
+
     @GET("reservas/usuario/{usuarioId}")
     suspend fun getReservasUsuario(@Path("usuarioId") usuarioId: Long): List<ReservaResponse>
 
     @PUT("reservas/{id}/cancelar")
     suspend fun cancelarReserva(@Path("id") id: Long): ReservaResponse
+
+    // staff: marca la reserva como ATENDIDA (409 si no está PENDIENTE)
+    @PUT("reservas/{id}/atender")
+    suspend fun atenderReserva(@Path("id") id: Long): ReservaResponse
 }

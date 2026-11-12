@@ -24,3 +24,13 @@ fun leerQr(texto: String): String? {
     }
     return "Reserva #${partes[1]}\n${partes[2]}\n${partes[3]} a las ${partes[4]}"
 }
+
+//saca el id de la reserva del QR (el segundo campo)
+//si el QR no es de EasyHair o el id no es un número, devuelve null
+fun idReservaDeQr(texto: String): Long? {
+    val partes = texto.split("|")
+    if (partes.size != 5 || partes[0] != "EASYHAIR"){
+        return null
+    }
+    return partes[1].toLongOrNull()
+}
