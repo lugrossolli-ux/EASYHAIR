@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.myapp1.ui.theme.Paleta
-import com.example.myapp1.ui.components.Footer
 
 @Composable
 fun PerfilScreen(
@@ -222,8 +221,6 @@ fun PerfilScreen(
             }
         }
 
-        // pie de página reutilizable (ui/components/Footer.kt)
         Spacer(Modifier.height(32.dp))
-        Footer()
     }
 }

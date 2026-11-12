@@ -1,6 +1,5 @@
 package com.example.myapp1.ui.screen
 
-import com.example.myapp1.ui.components.Footer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
@@ -160,9 +159,7 @@ fun LoginScreen(
                     fontWeight = FontWeight.Bold
                 )
             }
-            // pie de página reutilizable (ui/components/Footer.kt)
             Spacer(Modifier.height(24.dp))
-            Footer()
         }
     }
 }

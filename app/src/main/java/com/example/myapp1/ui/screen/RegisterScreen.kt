@@ -35,7 +35,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.myapp1.ui.components.Footer
 import com.example.myapp1.viewmodel.RegisterViewModel
 
 @Composable
@@ -184,9 +183,7 @@ fun RegisterScreen(
                     letterSpacing = 2.sp
                 )
             }
-            // pie de página reutilizable (ui/components/Footer.kt)
             Spacer(Modifier.height(24.dp))
-            Footer()
         }
     }
 }

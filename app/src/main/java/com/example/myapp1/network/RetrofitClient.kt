@@ -10,7 +10,9 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
 
-    private const val BASE_URL = "http://10.0.2.2:8080/api/"
+    // backend en AWS (EC2 con IP elástica, todo entra por el gateway en el puerto 80)
+    // para probar con docker en el PC usar: "http://10.0.2.2/api/"
+    private const val BASE_URL = "http://54.152.113.142/api/"
 
     private lateinit var appContext: Context
 

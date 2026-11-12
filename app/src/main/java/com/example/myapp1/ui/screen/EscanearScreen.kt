@@ -1,6 +1,5 @@
 package com.example.myapp1.ui.screen
 
-import com.example.myapp1.ui.components.Footer
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
@@ -166,9 +165,7 @@ fun EscanearScreen(viewModel: EscanearViewModel = viewModel()) {
             Text(it, color = Color.Red)
         }
 
-        // pie de página reutilizable (ui/components/Footer.kt)
         Spacer(Modifier.height(32.dp))
-        Footer()
     }
 }
 

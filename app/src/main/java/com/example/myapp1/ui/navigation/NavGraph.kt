@@ -3,12 +3,21 @@ package com.example.myapp1.ui.navigation
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -30,17 +39,22 @@ import androidx.navigation.navArgument
 import com.example.myapp1.data.TokenDataStore
 import com.example.myapp1.data.local.database.AppDatabase
 import com.example.myapp1.ui.components.Header
+import com.example.myapp1.ui.screen.AgendaHoyScreen
 import com.example.myapp1.ui.screen.AgendarScreen
 import com.example.myapp1.ui.screen.CatalogScreen
 import com.example.myapp1.ui.screen.ComoLlegarScreen
 import com.example.myapp1.ui.screen.DetalleServicioScreen
 import com.example.myapp1.ui.screen.EscanearScreen
+import com.example.myapp1.ui.screen.HistorialVentasScreen
+import com.example.myapp1.ui.screen.InsumosScreen
 import com.example.myapp1.ui.screen.LoginScreen
 import com.example.myapp1.ui.screen.PerfilScreen
 import com.example.myapp1.ui.screen.RegisterScreen
+import com.example.myapp1.ui.screen.TurnosScreen
 import com.example.myapp1.ui.screen.construirCatalogo
 import com.example.myapp1.ui.theme.Paleta
 import com.example.myapp1.viewmodel.CatalogoViewModel
+import com.example.myapp1.viewmodel.StaffViewModel
 
 private object Rutas {
     const val CATALOGO = "catalogo"
@@ -52,6 +66,12 @@ private object Rutas {
     const val DETALLE = "detalle/{id}"
 
     const val ESCANEAR = "escanear"
+
+    // pantallas del staff
+    const val AGENDA_HOY = "agenda_hoy"
+    const val INSUMOS = "insumos"
+    const val HISTORIAL = "historial"
+    const val TURNOS = "turnos"
 }
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
@@ -60,12 +80,16 @@ private val tabCatalogo = Tab(Rutas.CATALOGO, "Catálogo", Icons.Filled.Home)
 private val tabAgendar = Tab(Rutas.AGENDAR, "Agendar hora", Icons.Filled.DateRange)
 private val tabPerfil = Tab(Rutas.PERFIL, "Perfil", Icons.Filled.Person)
 
-private val tabEscanear = Tab(Rutas.ESCANEAR, "Escanear QR", Icons.Filled.Search)
+private val tabEscanear = Tab(Rutas.ESCANEAR, "Escanear", Icons.Filled.Search)
+private val tabAgendaHoy = Tab(Rutas.AGENDA_HOY, "Agenda", Icons.Filled.DateRange)
+private val tabInsumos = Tab(Rutas.INSUMOS, "Insumos", Icons.Filled.ShoppingCart)
 
 @Composable
 fun NavGraph() {
     val navController = rememberNavController()
     val catalogoViewModel: CatalogoViewModel = viewModel()
+    // uno solo para todas las pantallas del staff (así el peluquero se busca una vez)
+    val staffViewModel: StaffViewModel = viewModel()
     val context = LocalContext.current
 
     // Sesión: hay token guardado = logueado
@@ -80,8 +104,14 @@ fun NavGraph() {
     val roles by TokenDataStore.getRoles(context).collectAsState(initial = emptyList())
     val isStaff = "STAFF" in roles
 
-    // staff: escanea QR / cliente logueado: agenda / sin sesión: catalogo y agendar
-    val tabs = if (isStaff) listOf(tabCatalogo, tabEscanear, tabPerfil)
+    // si es staff, se busca qué peluquero es con su correo
+    LaunchedEffect(isStaff, usuario?.email) {
+        val u = usuario
+        if (isStaff && u != null) staffViewModel.iniciar(u.email, u.id, u.name)
+    }
+
+    // staff: agenda, QR e insumos / cliente logueado: agenda / sin sesión: catalogo y agendar
+    val tabs = if (isStaff) listOf(tabCatalogo, tabAgendaHoy, tabEscanear, tabInsumos, tabPerfil)
     else if (isLoggedIn) listOf(tabCatalogo, tabAgendar, tabPerfil)
     else listOf(tabCatalogo, tabAgendar)
 
@@ -172,29 +202,35 @@ fun NavGraph() {
 
             composable(Rutas.AGENDAR) {
                 // el id real viene de Room; se espera a que esté cargado
-                usuario?.let { u ->
+                val u = usuario
+                if (u != null) {
                     AgendarScreen(
                         usuarioId = u.id,
                         onReservaExitosa = { navController.navigate(Rutas.COMO_LLEGAR) }
                     )
+                } else {
+                    SesionPendiente(onReiniciar = { navController.navigate(Rutas.LOGIN) })
                 }
             }
 
             composable(Rutas.PERFIL) {
-                usuario?.let { u ->
+                val u = usuario
+                if (u != null) {
                     PerfilScreen(
                         usuarioId = u.id,
                         onLoggedOut = { goToTab(Rutas.CATALOGO) },
                         onComoLlegar = { navController.navigate(Rutas.COMO_LLEGAR) }
                     )
+                } else {
+                    SesionPendiente(onReiniciar = { navController.navigate(Rutas.LOGIN) })
                 }
             }
 
             composable(Rutas.LOGIN) {
                 LoginScreen(
-                    // el staff va a escanear, el cliente a agendar
+                    // el staff va a su agenda de hoy, el cliente a agendar
                     onLoginSuccess = { rol ->
-                        val destino = if (rol == "STAFF") Rutas.ESCANEAR else Rutas.AGENDAR
+                        val destino = if (rol == "STAFF") Rutas.AGENDA_HOY else Rutas.AGENDAR
                         navController.navigate(destino) {
                             popUpTo(Rutas.LOGIN) { inclusive = true }
                         }
@@ -204,6 +240,33 @@ fun NavGraph() {
             }
             composable(Rutas.ESCANEAR) {
                 EscanearScreen()
+            }
+
+            // ---------- staff ----------
+            composable(Rutas.AGENDA_HOY) {
+                AgendaHoyScreen(
+                    viewModel = staffViewModel,
+                    onHistorial = { navController.navigate(Rutas.HISTORIAL) },
+                    onTurnos = { navController.navigate(Rutas.TURNOS) }
+                )
+            }
+
+            composable(Rutas.INSUMOS) {
+                InsumosScreen(viewModel = staffViewModel)
+            }
+
+            composable(Rutas.HISTORIAL) {
+                HistorialVentasScreen(
+                    viewModel = staffViewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Rutas.TURNOS) {
+                TurnosScreen(
+                    viewModel = staffViewModel,
+                    onBack = { navController.popBackStack() }
+                )
             }
 
             composable(Rutas.COMO_LLEGAR) {
@@ -222,6 +285,32 @@ fun NavGraph() {
                     }
                 )
             }
+        }
+    }
+}
+
+// Se muestra mientras se lee el usuario de Room. Si hay token pero el usuario no está
+// (por ejemplo después de actualizar la base de datos), permite volver a iniciar sesión.
+@Composable
+private fun SesionPendiente(onReiniciar: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CircularProgressIndicator(color = Paleta.Morado)
+        Text("Cargando tu sesión...", color = Color.Gray, modifier = Modifier.padding(top = 12.dp))
+        TextButton(onClick = {
+            // limpia la sesión guardada y lleva al login
+            scope.launch {
+                AppDatabase.getDatabase(context).usuarioDao().borrarTodos()
+                TokenDataStore.clearToken(context)
+                onReiniciar()
+            }
+        }) {
+            Text("¿No carga? Vuelve a iniciar sesión", color = Paleta.Morado)
         }
     }
 }
