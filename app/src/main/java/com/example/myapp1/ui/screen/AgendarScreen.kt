@@ -1,6 +1,5 @@
 package com.example.myapp1.ui.screen
 
-import com.example.myapp1.ui.components.Footer
 import android.Manifest
 import android.os.Build
 import android.widget.Toast
@@ -362,6 +361,16 @@ fun AgendarScreen(
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(
+                        onClick = { viewModel.abrirReprogramar(reserva) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Paleta.Morado),
+                        border = BorderStroke(1.dp, Paleta.Morado)
+                    ) {
+                        Text("Reprogramar")
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
                         onClick = { reservaACancelar = reserva },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -374,10 +383,72 @@ fun AgendarScreen(
             }
         }
 
-        // pie de página reutilizable (ui/components/Footer.kt)
         item {
             Spacer(Modifier.height(24.dp))
-            Footer()
+        }
+
+        // diálogo para cambiar el día y la hora de una reserva pendiente
+        item {
+            viewModel.reservaAReprogramar?.let { r ->
+                AlertDialog(
+                    onDismissRequest = { viewModel.cerrarReprogramar() },
+                    title = { Text("Reprogramar hora") },
+                    text = {
+                        Column {
+                            Text("Actual: ${r.fecha} a las ${r.hora}", color = Color.Gray)
+                            Spacer(Modifier.height(12.dp))
+                            Text("Nuevo día", fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(6.dp))
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(viewModel.dias) { dia ->
+                                    OpcionChip(
+                                        texto = dia.etiqueta,
+                                        seleccionado = viewModel.nuevaFecha == dia.fecha,
+                                        onClick = { viewModel.onFechaReprogramar(dia.fecha) }
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            if (viewModel.nuevaFecha.isNotBlank()) {
+                                Text("Nueva hora", fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(6.dp))
+                                if (viewModel.cargandoReprogramar) {
+                                    Text("Buscando horas libres...", color = Color.Gray)
+                                } else if (viewModel.horasReprogramar.isEmpty()) {
+                                    Text("No quedan horas libres ese día.", color = Color.Gray)
+                                } else {
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        items(viewModel.horasReprogramar) { hora ->
+                                            OpcionChip(
+                                                texto = hora,
+                                                seleccionado = viewModel.nuevaHora == hora,
+                                                onClick = { viewModel.onHoraReprogramar(hora) }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            viewModel.errorReprogramar?.let {
+                                Spacer(Modifier.height(8.dp))
+                                Text(it, color = Color.Red)
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = { viewModel.confirmarReprogramar(usuarioId) },
+                            enabled = !viewModel.cargandoReprogramar
+                        ) {
+                            Text("Guardar cambio")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { viewModel.cerrarReprogramar() }) {
+                            Text("Volver")
+                        }
+                    }
+                )
+            }
         }
 
         // confirmación antes de cancelar una reserva

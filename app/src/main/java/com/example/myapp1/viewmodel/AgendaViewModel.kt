@@ -12,6 +12,7 @@ import com.example.myapp1.data.local.entity.ReservaEntity
 import com.example.myapp1.model.AgendaModel
 import com.example.myapp1.model.DiaOpcion
 import com.example.myapp1.network.RetrofitClient
+import com.example.myapp1.network.model.ReprogramarRequest
 import com.example.myapp1.network.model.ReservaRequest
 import com.example.myapp1.network.model.ReservaResponse
 import com.example.myapp1.ui.screen.ItemPrecio
@@ -270,6 +271,91 @@ class AgendaViewModel(application: Application) : AndroidViewModel(application) 
                 }
             } catch (e: IOException) {
                 uiState = uiState.copy(errorMensaje = "No se pudo conectar con el servidor.")
+            }
+        }
+    }
+
+    // ---------- reprogramar ----------
+
+    // reserva que se está reprogramando (null = diálogo cerrado)
+    var reservaAReprogramar by mutableStateOf<ReservaResponse?>(null)
+        private set
+    var nuevaFecha by mutableStateOf("")
+        private set
+    var nuevaHora by mutableStateOf("")
+        private set
+    var horasReprogramar by mutableStateOf<List<String>>(emptyList())
+        private set
+    var cargandoReprogramar by mutableStateOf(false)
+        private set
+    var errorReprogramar by mutableStateOf<String?>(null)
+        private set
+
+    fun abrirReprogramar(reserva: ReservaResponse) {
+        reservaAReprogramar = reserva
+        nuevaFecha = ""
+        nuevaHora = ""
+        horasReprogramar = emptyList()
+        errorReprogramar = null
+    }
+
+    fun cerrarReprogramar() {
+        reservaAReprogramar = null
+    }
+
+    // horas libres del nuevo día con el mismo peluquero de la reserva
+    fun onFechaReprogramar(fecha: String) {
+        val reserva = reservaAReprogramar ?: return
+        nuevaFecha = fecha
+        nuevaHora = ""
+        errorReprogramar = null
+        cargandoReprogramar = true
+        viewModelScope.launch {
+            try {
+                val resp = RetrofitClient.api.getDisponibilidad(fecha, reserva.peluqueroId)
+                if (nuevaFecha == fecha) horasReprogramar = resp.horasDisponibles.orEmpty()
+            } catch (e: HttpException) {
+                errorReprogramar = leerMensaje(e) ?: "Error del servidor (${e.code()})."
+            } catch (e: IOException) {
+                errorReprogramar = "No se pudo conectar con el servidor."
+            } finally {
+                cargandoReprogramar = false
+            }
+        }
+    }
+
+    fun onHoraReprogramar(hora: String) {
+        nuevaHora = hora
+        errorReprogramar = null
+    }
+
+    fun confirmarReprogramar(usuarioId: Int) {
+        val reserva = reservaAReprogramar ?: return
+        if (nuevaFecha.isBlank() || nuevaHora.isBlank()) {
+            errorReprogramar = "Elige el nuevo día y la hora."
+            return
+        }
+        cargandoReprogramar = true
+        viewModelScope.launch {
+            try {
+                RetrofitClient.api.reprogramarReserva(reserva.id, ReprogramarRequest(nuevaFecha, nuevaHora))
+                reservaAReprogramar = null
+                // recarga la lista (esto también actualiza la caché)
+                cargarMisReservas(usuarioId)
+                if (uiState.fecha.isNotBlank()) cargarDisponibilidad()
+            } catch (e: HttpException) {
+                val mensaje = when (e.code()) {
+                    409 -> leerMensaje(e) ?: "Esa hora ya no está libre, elige otra."
+                    401 -> "Tu sesión venció. Cierra sesión y vuelve a entrar."
+                    else -> leerMensaje(e) ?: "Error del servidor (${e.code()})."
+                }
+                // la hora pudo haberse ocupado: se vuelven a pedir las libres
+                if (e.code() == 409) onFechaReprogramar(nuevaFecha)
+                errorReprogramar = mensaje
+            } catch (e: IOException) {
+                errorReprogramar = "No se pudo conectar con el servidor."
+            } finally {
+                cargandoReprogramar = false
             }
         }
     }
