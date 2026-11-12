@@ -35,3 +35,9 @@ data class DisponibilidadResponse(
     val peluqueroId: Long?,
     val horasDisponibles: List<String>?
 )
+
+// Lo que se envía a PUT reservas/{id}/reprogramar
+data class ReprogramarRequest(
+    val fecha: String,
+    val hora: String
+)
