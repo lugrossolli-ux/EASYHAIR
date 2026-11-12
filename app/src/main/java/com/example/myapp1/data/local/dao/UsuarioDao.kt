@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.example.myapp1.data.local.entity.UsuarioEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface UsuarioDao {
@@ -25,4 +26,6 @@ interface UsuarioDao {
     // Para cerrar sesión o cambiar de usuario
     @Query("DELETE FROM users")
     suspend fun borrarTodos()
+    @Query("SELECT * FROM users LIMIT 1")
+    fun usuarioActual(): Flow<UsuarioEntity?>
 }

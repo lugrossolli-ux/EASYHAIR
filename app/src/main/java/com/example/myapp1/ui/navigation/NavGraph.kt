@@ -27,6 +27,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.myapp1.data.TokenDataStore
+import com.example.myapp1.data.local.database.AppDatabase
 import com.example.myapp1.ui.components.Header
 import com.example.myapp1.ui.screen.AgendarScreen
 import com.example.myapp1.ui.screen.CatalogScreen
@@ -68,6 +69,10 @@ fun NavGraph() {
     // Sesión: hay token guardado = logueado
     val token by TokenDataStore.getToken(context).collectAsState(initial = null)
     val isLoggedIn = token != null
+
+    // Usuario guardado en Room al iniciar sesión o registrarse (el id viene del backend)
+    val usuarioFlow = remember { AppDatabase.getDatabase(context).usuarioDao().usuarioActual() }
+    val usuario by usuarioFlow.collectAsState(initial = null)
 
     //rol guardado al iniciar sesión
     val roles by TokenDataStore.getRoles(context).collectAsState(initial = emptyList())
@@ -158,20 +163,23 @@ fun NavGraph() {
             }
 
             composable(Rutas.AGENDAR) {
-                val usuarioId = token?.removePrefix("local-")?.toIntOrNull() ?: 0
-                AgendarScreen(
-                    usuarioId = usuarioId,
-                    onReservaExitosa = { navController.navigate(Rutas.COMO_LLEGAR) }
-                )
+                // el id real viene de Room; se espera a que esté cargado
+                usuario?.let { u ->
+                    AgendarScreen(
+                        usuarioId = u.id,
+                        onReservaExitosa = { navController.navigate(Rutas.COMO_LLEGAR) }
+                    )
+                }
             }
 
             composable(Rutas.PERFIL) {
-                val usuarioId = token?.removePrefix("local-")?.toIntOrNull() ?: 0
-                PerfilScreen(
-                    usuarioId = usuarioId,
-                    onLoggedOut = { goToTab(Rutas.CATALOGO) },
-                    onComoLlegar = { navController.navigate(Rutas.COMO_LLEGAR) }
-                )
+                usuario?.let { u ->
+                    PerfilScreen(
+                        usuarioId = u.id,
+                        onLoggedOut = { goToTab(Rutas.CATALOGO) },
+                        onComoLlegar = { navController.navigate(Rutas.COMO_LLEGAR) }
+                    )
+                }
             }
 
             composable(Rutas.LOGIN) {
@@ -198,7 +206,12 @@ fun NavGraph() {
 
             composable(Rutas.REGISTRO) {
                 RegisterScreen(
-                    onRegistered = { navController.popBackStack() }  // vuelve al login
+                    // el registro ya guardó el token y el usuario: entra directo como cliente
+                    onRegistered = {
+                        navController.navigate(Rutas.AGENDAR) {
+                            popUpTo(Rutas.LOGIN) { inclusive = true }
+                        }
+                    }
                 )
             }
         }
