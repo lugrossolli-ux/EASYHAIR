@@ -1,0 +1,34 @@
+flowchart LR
+    subgraph Celular["App Android (Kotlin + Compose, MVVM)"]
+        UI["Pantallas<br/>cliente y staff"] --> VM["ViewModels"]
+        VM --> RF["Retrofit + OkHttp<br/>(agrega el token)"]
+        VM --> ROOM[("Room / SQLite<br/>sesión y caché")]
+    end
+
+    subgraph AWS["AWS EC2 t3.medium · IP elástica 54.152.113.142 · docker compose"]
+        GW["gateway-service :80→8080<br/>Spring Cloud Gateway<br/>valida el JWT"]
+        AUTH["auth-service :8081<br/>registro, login, JWT"]
+        CAT["catalogo-service :8082<br/>servicios y peluqueros"]
+        RES["reservas-service :8083<br/>reservas, estados, bloqueos"]
+        INV["inventario-service :8084<br/>materiales, consumos, compras"]
+        FIN["finanzas-service :8085<br/>ingresos y egresos"]
+    end
+
+    subgraph SUPA["Supabase PostgreSQL<br/>(un esquema por servicio)"]
+        S1[("autenticacion")]
+        S2[("catalogo")]
+        S3[("reservas")]
+        S4[("inventario")]
+        S5[("finanzas")]
+    end
+
+    RF -- "HTTP /api/** + Bearer token" --> GW
+    GW --> AUTH & CAT & RES & INV & FIN
+    RES -. "peluquero libre<br/>(sin preferencia)" .-> CAT
+    RES -. "ingreso al atender" .-> FIN
+    INV -. "egreso al comprar" .-> FIN
+    AUTH --> S1
+    CAT --> S2
+    RES --> S3
+    INV --> S4
+    FIN --> S5

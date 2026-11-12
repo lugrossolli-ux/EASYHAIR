@@ -1,0 +1,25 @@
+flowchart TD
+    INICIO(["Abrir la app"]) --> CAT["Catálogo<br/>(sin sesión)"]
+    CAT --> DET["Detalle del servicio"]
+    CAT --> LLEGAR["Cómo llegar (GPS)"]
+    DET -->|Agendar| SES{"¿Tiene sesión?"}
+    SES -->|No| LOGIN["Login / Registro"]
+    LOGIN --> ROL{"Rol del usuario<br/>(lo entrega auth-service)"}
+    SES -->|Sí| ROL
+
+    ROL -->|CLIENTE| CLI
+    ROL -->|STAFF| STF
+
+    subgraph CLI["Pestañas del cliente"]
+        C1["Catálogo"]
+        C2["Agendar hora<br/>servicios, peluquero, día y hora<br/>Mis reservas: QR, reprogramar, cancelar<br/>(notificación + vibración)"]
+        C3["Perfil<br/>editar datos, cerrar sesión"]
+    end
+
+    subgraph STF["Pestañas del staff"]
+        S1["Catálogo"]
+        S2["Agenda de hoy<br/>No asistió · Mis ventas · Mis turnos"]
+        S3["Escanear QR (cámara + vibración)<br/>marcar ATENDIDA"]
+        S4["Insumos<br/>registrar y Mis registros"]
+        S5["Perfil"]
+    end

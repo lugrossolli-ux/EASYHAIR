@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    actor S as Staff (app)
+    participant GW as gateway
+    participant I as inventario-service
+    participant F as finanzas-service
+    actor A as Administradora (web / Postman)
+
+    S->>GW: GET /api/materiales
+    GW->>I: listar materiales
+    I-->>S: materiales con stock
+    S->>GW: POST /api/consumos (material, cantidad, reserva)
+    GW->>I: registrar consumo
+    I-->>S: 201 consumo PENDIENTE (aparece en "Mis registros")
+    A->>GW: GET /api/consumos?estado=PENDIENTE
+    A->>GW: PUT /api/consumos/{id}/aprobar
+    GW->>I: aprobar
+    I->>I: descuenta el stock (409 si no alcanza)
+    I-->>A: consumo APROBADO
+    Note over S,A: El staff ve el nuevo estado en "Mis registros"
+    A->>GW: POST /api/compras (reponer material)
+    GW->>I: registrar compra y sumar stock
+    I->>F: POST /api/movimientos (EGRESO)
+    I-->>A: 201 compra

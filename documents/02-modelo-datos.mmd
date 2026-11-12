@@ -1,0 +1,92 @@
+erDiagram
+    USUARIOS {
+        bigint id PK
+        varchar nombre
+        varchar correo UK
+        varchar password "BCrypt"
+        varchar rol "CLIENTE o STAFF"
+    }
+    SERVICIOS {
+        bigint id PK
+        varchar nombre
+        varchar descripcion
+        int precio
+        int duracion "minutos"
+        boolean activo
+    }
+    PELUQUEROS {
+        bigint id PK
+        varchar nombre
+        varchar correo UK "mismo correo del staff"
+        boolean activo
+    }
+    RESERVAS {
+        bigint id PK
+        bigint usuario_id "ref usuarios"
+        varchar nombre_cliente
+        varchar correo_cliente
+        bigint peluquero_id "ref peluqueros"
+        varchar nombre_peluquero
+        varchar servicios
+        int total
+        date fecha
+        varchar hora
+        varchar estado "PENDIENTE ATENDIDA CANCELADA NO_ASISTIO"
+        timestamp fecha_creacion
+    }
+    BLOQUEOS {
+        bigint id PK
+        bigint peluquero_id "ref peluqueros"
+        date fecha
+        varchar hora
+        varchar motivo
+    }
+    MATERIALES {
+        bigint id PK
+        varchar nombre
+        varchar unidad
+        int stock
+        int stock_minimo
+        int precio_unitario
+        boolean activo
+    }
+    CONSUMOS {
+        bigint id PK
+        bigint material_id FK
+        varchar nombre_material
+        int cantidad
+        bigint reserva_id "ref reservas"
+        bigint staff_id "ref usuarios"
+        varchar nombre_staff
+        varchar comentario
+        varchar estado "PENDIENTE APROBADO RECHAZADO"
+        timestamp fecha_registro
+        timestamp fecha_revision
+    }
+    COMPRAS {
+        bigint id PK
+        bigint material_id FK
+        varchar nombre_material
+        int cantidad
+        int costo_total
+        date fecha
+    }
+    MOVIMIENTOS {
+        bigint id PK
+        varchar tipo "INGRESO o EGRESO"
+        int monto
+        varchar categoria "SERVICIO MATERIAL ..."
+        varchar descripcion
+        bigint reserva_id "ref reservas"
+        bigint peluquero_id "ref peluqueros"
+        date fecha
+    }
+
+    USUARIOS ||..o{ RESERVAS : "agenda"
+    PELUQUEROS ||..o{ RESERVAS : "atiende"
+    PELUQUEROS ||..o{ BLOQUEOS : "bloquea horas"
+    MATERIALES ||--o{ CONSUMOS : "se usa en"
+    MATERIALES ||--o{ COMPRAS : "se compra en"
+    RESERVAS ||..o{ CONSUMOS : "asociado a"
+    RESERVAS ||..o| MOVIMIENTOS : "genera ingreso"
+    USUARIOS ||..o{ CONSUMOS : "registra (staff)"

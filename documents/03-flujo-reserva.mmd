@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    actor C as Cliente (app)
+    participant GW as gateway
+    participant R as reservas-service
+    participant CA as catalogo-service
+    participant F as finanzas-service
+    actor S as Staff (app)
+
+    C->>GW: POST /api/auth/login
+    GW-->>C: usuario + token (se guarda en Room)
+    C->>GW: GET /api/reservas/disponibilidad?fecha
+    GW->>R: (token válido)
+    R-->>C: horas libres
+    C->>GW: POST /api/reservas (peluqueroId null = sin preferencia)
+    GW->>R: crear reserva
+    R->>CA: GET /api/peluqueros (busca uno libre)
+    R-->>C: 201 reserva PENDIENTE + QR en la app
+    Note over C,S: El día de la cita el cliente muestra el QR
+    S->>GW: GET /api/reservas/{id} (escanea el QR)
+    GW->>R: obtener reserva
+    R-->>S: datos de la reserva
+    S->>GW: PUT /api/reservas/{id}/atender
+    GW->>R: marcar ATENDIDA (solo el mismo día)
+    R->>F: POST /api/movimientos (INGRESO)
+    R-->>S: reserva ATENDIDA
