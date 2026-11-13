@@ -344,6 +344,13 @@ fun AgendarScreen(
                     fontWeight = FontWeight.Bold,
                     color = Paleta.Texto
                 )
+                // si la canceló la peluquería, el cliente ve el motivo
+                if (reserva.estado == "CANCELADA" && reserva.canceladaPor == "STAFF") {
+                    Text(
+                        "Cancelada por la peluquería: ${reserva.motivoCancelacion ?: "sin motivo"}",
+                        color = Color.Red
+                    )
+                }
 
                 // el QR y el botón de cancelar solo se muestran si la reserva está pendiente
                 if (pendiente) {

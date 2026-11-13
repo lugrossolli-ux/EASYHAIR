@@ -10,6 +10,7 @@ import com.example.myapp1.model.DiaOpcion
 import com.example.myapp1.model.StaffModel
 import com.example.myapp1.network.RetrofitClient
 import com.example.myapp1.network.model.Bloqueo
+import com.example.myapp1.network.model.CancelarRequest
 import com.example.myapp1.network.model.ConsumoRequest
 import com.example.myapp1.network.model.ReservaResponse
 import kotlinx.coroutines.launch
@@ -106,14 +107,32 @@ class StaffViewModel(application: Application) : AndroidViewModel(application) {
         uiState = uiState.copy(errorMensaje = null, mensajeExito = null)
     }
 
-    // ---------- agenda de hoy ----------
+    // ---------- mi agenda ----------
 
-    fun cargarAgendaHoy() {
+    fun onFechaAgendaSelected(fecha: String) {
+        uiState = uiState.copy(fechaAgenda = fecha, errorMensaje = null, mensajeExito = null)
+        cargarAgenda()
+    }
+
+    // reservas y bloqueos del día elegido (por defecto hoy)
+    fun cargarAgenda() {
         val peluqueroId = uiState.peluqueroId ?: return
-        uiState = uiState.copy(cargando = true, errorMensaje = null)
+        val fecha = uiState.fechaAgenda.ifBlank { hoy() }
+        uiState = uiState.copy(fechaAgenda = fecha, cargando = true, errorMensaje = null)
         llamar {
-            val lista = RetrofitClient.api.getAgenda(hoy(), peluqueroId)
-            uiState = uiState.copy(agendaHoy = lista.sortedBy { it.hora }, cargando = false)
+            val reservas = RetrofitClient.api.getAgenda(fecha, peluqueroId).sortedBy { it.hora }
+            val bloqueos = RetrofitClient.api.getBloqueos(fecha, peluqueroId).sortedBy { it.hora }
+            // si el staff cambió de día mientras tanto, se ignora
+            uiState = if (uiState.fechaAgenda == fecha) {
+                uiState.copy(
+                    agendaDia = reservas,
+                    bloqueosDia = bloqueos,
+                    agendaHoy = if (fecha == hoy()) reservas else uiState.agendaHoy,
+                    cargando = false
+                )
+            } else {
+                uiState.copy(cargando = false)
+            }
         }
     }
 
@@ -122,7 +141,21 @@ class StaffViewModel(application: Application) : AndroidViewModel(application) {
         llamar {
             RetrofitClient.api.marcarNoAsistio(reservaId)
             uiState = uiState.copy(mensajeExito = "La reserva #$reservaId quedó como \"No asistió\".")
-            cargarAgendaHoy()
+            cargarAgenda()
+        }
+    }
+
+    // la peluquería cancela la hora (el cliente verá el motivo en "Mis horas agendadas")
+    fun cancelarComoStaff(reservaId: Long, motivo: String) {
+        if (motivo.isBlank()) {
+            uiState = uiState.copy(errorMensaje = "Indica el motivo de la cancelación.")
+            return
+        }
+        uiState = uiState.copy(errorMensaje = null, mensajeExito = null)
+        llamar {
+            RetrofitClient.api.cancelarReservaStaff(reservaId, CancelarRequest(motivo.trim()))
+            uiState = uiState.copy(mensajeExito = "Se canceló la reserva #$reservaId.")
+            cargarAgenda()
         }
     }
 
@@ -238,20 +271,20 @@ class StaffViewModel(application: Application) : AndroidViewModel(application) {
         llamar {
             val bloqueos = RetrofitClient.api.getBloqueos(fecha, peluqueroId)
             val reservas = RetrofitClient.api.getAgenda(fecha, peluqueroId)
-            val ocupadas = reservas
-                .filter { it.estado == "PENDIENTE" || it.estado == "ATENDIDA" }
-                .map { it.hora }
+            val activas = reservas.filter { it.estado == "PENDIENTE" || it.estado == "ATENDIDA" }
+            val ocupadas = activas.map { it.hora }
+            val nombres = activas.associate { it.hora to (it.nombreCliente ?: "Cliente") }
             // si el staff cambió de día mientras tanto, se ignora
             uiState = if (uiState.fechaTurnos == fecha) {
-                uiState.copy(bloqueos = bloqueos, horasOcupadas = ocupadas, cargando = false)
+                uiState.copy(bloqueos = bloqueos, horasOcupadas = ocupadas, nombresTurno = nombres, cargando = false)
             } else {
                 uiState.copy(cargando = false)
             }
         }
     }
 
-    // si la hora está bloqueada la libera, si está libre la bloquea
-    fun cambiarBloqueo(hora: String) {
+    // si la hora está bloqueada la libera, si está libre la bloquea con el motivo
+    fun cambiarBloqueo(hora: String, motivo: String = "No disponible") {
         val peluqueroId = uiState.peluqueroId ?: return
         val fecha = uiState.fechaTurnos
         if (fecha.isBlank()) return
@@ -266,7 +299,7 @@ class StaffViewModel(application: Application) : AndroidViewModel(application) {
                 uiState = uiState.copy(mensajeExito = "Se liberó el turno de las $hora.")
             } else {
                 RetrofitClient.api.crearBloqueo(
-                    Bloqueo(peluqueroId = peluqueroId, fecha = fecha, hora = hora, motivo = "No disponible")
+                    Bloqueo(peluqueroId = peluqueroId, fecha = fecha, hora = hora, motivo = motivo.ifBlank { "No disponible" })
                 )
                 uiState = uiState.copy(mensajeExito = "Se bloqueó el turno de las $hora.")
             }
