@@ -13,8 +13,13 @@ data class StaffModel(
     val peluqueroNombre: String = "",
     val cargando: Boolean = false,
 
-    // agenda de hoy
+    // reservas de hoy (las usa Insumos para asociar el material a una reserva)
     val agendaHoy: List<ReservaResponse> = emptyList(),
+
+    // mi agenda: el día elegido con sus reservas y bloqueos
+    val fechaAgenda: String = "",
+    val agendaDia: List<ReservaResponse> = emptyList(),
+    val bloqueosDia: List<Bloqueo> = emptyList(),
 
     // historial de ventas
     val atendidas: List<ReservaResponse> = emptyList(),
@@ -33,6 +38,8 @@ data class StaffModel(
     val fechaTurnos: String = "",
     val bloqueos: List<Bloqueo> = emptyList(),
     val horasOcupadas: List<String> = emptyList(),
+    // hora -> nombre del cliente que la reservó
+    val nombresTurno: Map<String, String> = emptyMap(),
 
     // mensajes
     val errorMensaje: String? = null,
@@ -43,6 +50,10 @@ data class StaffModel(
     // lo vendido hoy = reservas de hoy que ya se atendieron
     val totalHoy: Int
         get() = agendaHoy.filter { it.estado == "ATENDIDA" }.sumOf { (it.total ?: 0.0).roundToInt() }
+
+    // lo atendido en el día elegido en "Mi agenda"
+    val totalDia: Int
+        get() = agendaDia.filter { it.estado == "ATENDIDA" }.sumOf { (it.total ?: 0.0).roundToInt() }
 
     val totalHistorial: Int
         get() = atendidas.sumOf { (it.total ?: 0.0).roundToInt() }

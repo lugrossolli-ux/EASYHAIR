@@ -14,15 +14,21 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +44,9 @@ import com.example.myapp1.viewmodel.StaffViewModel
 @Composable
 fun TurnosScreen(viewModel: StaffViewModel, onBack: () -> Unit) {
     val state = viewModel.uiState
+    // hora libre que se va a bloquear (null = sin diálogo) y su motivo
+    var horaABloquear by remember { mutableStateOf<String?>(null) }
+    var motivo by remember { mutableStateOf("Colación") }
 
     // al entrar se elige hoy (o el primer día disponible)
     LaunchedEffect(state.peluqueroId) {
@@ -84,12 +93,22 @@ fun TurnosScreen(viewModel: StaffViewModel, onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 fila.forEach { hora ->
+                    val bloqueo = state.bloqueos.firstOrNull { it.hora == hora }
                     BotonTurno(
                         hora = hora,
-                        bloqueada = state.bloqueos.any { it.hora == hora },
+                        bloqueada = bloqueo != null,
                         reservada = hora in state.horasOcupadas,
+                        detalle = bloqueo?.motivo ?: state.nombresTurno[hora],
                         enabled = !state.cargando,
-                        onClick = { viewModel.cambiarBloqueo(hora) },
+                        onClick = {
+                            // bloqueada: se libera al tiro / libre: se pide el motivo
+                            if (bloqueo != null) {
+                                viewModel.cambiarBloqueo(hora)
+                            } else {
+                                motivo = "Colación"
+                                horaABloquear = hora
+                            }
+                        },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -99,7 +118,7 @@ fun TurnosScreen(viewModel: StaffViewModel, onBack: () -> Unit) {
 
         // leyenda
         Spacer(Modifier.height(8.dp))
-        Text("Morado: libre · Rojo: bloqueada · Gris: ya tiene una reserva", color = Color.Gray, fontSize = 12.sp)
+        Text("Morado: libre · Rojo: bloqueada (con el motivo) · Gris: reservada (con el cliente)", color = Color.Gray, fontSize = 12.sp)
 
         state.mensajeExito?.let {
             Spacer(Modifier.height(12.dp))
@@ -112,6 +131,31 @@ fun TurnosScreen(viewModel: StaffViewModel, onBack: () -> Unit) {
 
         Spacer(Modifier.height(24.dp))
     }
+
+    // motivo del bloqueo (se ve en "Mi agenda")
+    horaABloquear?.let { hora ->
+        AlertDialog(
+            onDismissRequest = { horaABloquear = null },
+            title = { Text("Bloquear las $hora") },
+            text = {
+                OutlinedTextField(
+                    value = motivo,
+                    onValueChange = { motivo = it.take(60) },
+                    label = { Text("Motivo") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.cambiarBloqueo(hora, motivo)
+                    horaABloquear = null
+                }) { Text("Bloquear") }
+            },
+            dismissButton = {
+                TextButton(onClick = { horaABloquear = null }) { Text("Volver") }
+            }
+        )
+    }
 }
 
 @Composable
@@ -119,6 +163,8 @@ private fun BotonTurno(
     hora: String,
     bloqueada: Boolean,
     reservada: Boolean,
+    // nombre del cliente o motivo del bloqueo
+    detalle: String?,
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -132,7 +178,7 @@ private fun BotonTurno(
             modifier = modifier,
             shape = RoundedCornerShape(12.dp)
         ) {
-            Text("$hora\nReservada", textAlign = TextAlign.Center, fontSize = 12.sp)
+            Text("$hora\n${detalle ?: "Reservada"}", textAlign = TextAlign.Center, fontSize = 12.sp, maxLines = 2)
         }
 
         bloqueada -> Button(
@@ -142,7 +188,7 @@ private fun BotonTurno(
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(containerColor = rojo, contentColor = Color.White)
         ) {
-            Text("$hora\nBloqueada", textAlign = TextAlign.Center, fontSize = 12.sp)
+            Text("$hora\n${detalle ?: "Bloqueada"}", textAlign = TextAlign.Center, fontSize = 12.sp, maxLines = 2)
         }
 
         else -> OutlinedButton(
