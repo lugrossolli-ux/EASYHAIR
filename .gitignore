@@ -14,3 +14,10 @@
 .cxx
 local.properties
 /.idea
+
+# APK generadas y llaves de firma (nunca se suben)
+/app/release/
+*.apk
+*.aab
+*.jks
+*.keystore
