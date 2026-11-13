@@ -1,11 +1,5 @@
 package com.example.myapp1.ui.screen
 
-import com.example.myapp1.ui.components.Footer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Warning
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,9 +13,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +39,8 @@ import com.example.myapp1.viewmodel.RegisterViewModel
 
 @Composable
 fun RegisterScreen(
-    onRegistered: () -> Unit,
+    // recibe el rol para saber a qué pantalla mandar al usuario
+    onRegistered: (String) -> Unit,
     viewModel: RegisterViewModel = viewModel()
 ) {
     val state = viewModel.uiState
@@ -52,7 +53,9 @@ fun RegisterScreen(
         contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(32.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(32.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -143,17 +146,26 @@ fun RegisterScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth()
             )
+
+            viewModel.errorMensaje?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
             Spacer(Modifier.height(16.dp))
 
             Button(
                 onClick = {
-                    viewModel.onRegisterClick(context) {
+                    viewModel.onRegisterClick(context) { rol ->
                         Toast.makeText(
                             context,
-                            "¡Registro exitoso! Inicia sesión.",
+                            "¡Registro exitoso! Bienvenido/a.",
                             Toast.LENGTH_SHORT
                         ).show()
-                        onRegistered()
+                        onRegistered(rol)
                     }
                 },
                 modifier = Modifier
@@ -172,9 +184,7 @@ fun RegisterScreen(
                     letterSpacing = 2.sp
                 )
             }
-            // pie de página reutilizable (ui/components/Footer.kt)
             Spacer(Modifier.height(24.dp))
-            Footer()
         }
     }
 }
