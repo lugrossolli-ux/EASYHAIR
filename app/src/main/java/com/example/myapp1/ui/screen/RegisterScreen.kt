@@ -39,7 +39,8 @@ import com.example.myapp1.viewmodel.RegisterViewModel
 
 @Composable
 fun RegisterScreen(
-    onRegistered: () -> Unit,
+    // recibe el rol para saber a qué pantalla mandar al usuario
+    onRegistered: (String) -> Unit,
     viewModel: RegisterViewModel = viewModel()
 ) {
     val state = viewModel.uiState
@@ -158,13 +159,13 @@ fun RegisterScreen(
 
             Button(
                 onClick = {
-                    viewModel.onRegisterClick(context) {
+                    viewModel.onRegisterClick(context) { rol ->
                         Toast.makeText(
                             context,
-                            "¡Registro exitoso! Inicia sesión.",
+                            "¡Registro exitoso! Bienvenido/a.",
                             Toast.LENGTH_SHORT
                         ).show()
-                        onRegistered()
+                        onRegistered(rol)
                     }
                 },
                 modifier = Modifier
