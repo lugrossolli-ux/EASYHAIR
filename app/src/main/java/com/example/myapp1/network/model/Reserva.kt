@@ -26,7 +26,10 @@ data class ReservaResponse(
     val fecha: String,
     val hora: String,
     val estado: String,
-    val fechaCreacion: String?
+    val fechaCreacion: String?,
+    // solo si se canceló: CLIENTE o STAFF, y el motivo
+    val canceladaPor: String? = null,
+    val motivoCancelacion: String? = null
 )
 
 // Respuesta de GET reservas/disponibilidad
@@ -34,6 +37,11 @@ data class DisponibilidadResponse(
     val fecha: String?,
     val peluqueroId: Long?,
     val horasDisponibles: List<String>?
+)
+
+// Lo que se envía a PUT reservas/{id}/cancelar (el staff tiene que indicar el motivo)
+data class CancelarRequest(
+    val motivo: String
 )
 
 // Lo que se envía a PUT reservas/{id}/reprogramar

@@ -3,6 +3,7 @@ package com.example.myapp1.network
 import com.example.myapp1.network.model.ActualizarUsuarioRequest
 import com.example.myapp1.network.model.AuthResponse
 import com.example.myapp1.network.model.Bloqueo
+import com.example.myapp1.network.model.CancelarRequest
 import com.example.myapp1.network.model.ConsumoRequest
 import com.example.myapp1.network.model.ConsumoResponse
 import com.example.myapp1.network.model.DisponibilidadResponse
@@ -89,6 +90,13 @@ interface ApiService {
         @Query("fecha") fecha: String,
         @Query("peluqueroId") peluqueroId: Long
     ): List<ReservaResponse>
+
+    // el staff cancela una reserva indicando el motivo (400 si no hay motivo)
+    @PUT("reservas/{id}/cancelar")
+    suspend fun cancelarReservaStaff(
+        @Path("id") id: Long,
+        @Body request: CancelarRequest
+    ): ReservaResponse
 
     // el cliente no llegó (409 si la reserva no está PENDIENTE)
     @PUT("reservas/{id}/no-asistio")
