@@ -1,0 +1,62 @@
+%% Arquitectura del proyecto Android (MVVM) según cada rol
+flowchart TB
+    subgraph UI["Vista (ui) · Jetpack Compose"]
+        NAV["NavGraph<br/>navegación según el rol"]
+        subgraph CLI["Rol CLIENTE"]
+            S1["CatalogScreen · DetalleServicioScreen<br/>ComoLlegarScreen (GPS)"]
+            S2["AgendarScreen<br/>(agendar, mis horas con QR,<br/>reprogramar, cancelar)"]
+            S3["LoginScreen · RegisterScreen · PerfilScreen"]
+        end
+        subgraph STF["Rol STAFF (@easyhair.cl)"]
+            S4["AgendaHoyScreen (mi agenda)<br/>TurnosScreen · HistorialVentasScreen"]
+            S5["EscanearScreen (cámara + vibración)"]
+            S6["InsumosScreen"]
+        end
+        CMP["components: Header · Footer · StaffComponentes<br/>theme: Paleta · Material 3"]
+    end
+
+    subgraph VM["ViewModel · AndroidViewModel + uiState (mutableStateOf)"]
+        V1["CatalogoViewModel"]
+        V2["AgendaViewModel"]
+        V3["LoginViewModel · RegisterViewModel<br/>PerfilViewModel"]
+        V4["StaffViewModel"]
+        V5["EscanearViewModel"]
+    end
+
+    subgraph MOD["Model (estado de cada pantalla)"]
+        M1["LoginModel · RegisterModel · PerfilModel<br/>AgendaModel · StaffModel"]
+    end
+
+    subgraph DATA["Datos"]
+        subgraph LOCAL["Local · Room (SQLite) + DataStore"]
+            DB["AppDatabase<br/>UsuarioDao · ReservaDao<br/>UsuarioEntity · ReservaEntity"]
+            TK["TokenDataStore (token JWT)"]
+        end
+        subgraph REMOTE["Remoto · Retrofit"]
+            API["RetrofitClient + ApiService<br/>network/model (DTO)"]
+        end
+    end
+
+    subgraph NAT["Recursos nativos (util)"]
+        N1["Notificaciones · Vibracion<br/>Qr (ZXing) · Navegacion (GPS / Maps)"]
+    end
+
+    GW[("API Gateway en AWS<br/>http://54.152.113.142/api/")]
+
+    NAV --> CLI
+    NAV --> STF
+    S1 --> V1
+    S2 --> V2
+    S3 --> V3
+    S4 --> V4
+    S6 --> V4
+    S5 --> V5
+    VM --> MOD
+    V3 --> DB
+    V3 --> TK
+    V2 --> DB
+    VM --> API
+    API --> GW
+    S2 -.-> N1
+    S5 -.-> N1
+    S1 -.-> N1

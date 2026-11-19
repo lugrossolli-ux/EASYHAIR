@@ -62,3 +62,14 @@ Estados de una reserva: `PENDIENTE` → `ATENDIDA` / `CANCELADA` / `NO_ASISTIO`.
 - **Staff:** Catálogo · Agenda de hoy (No asistió, Mis ventas, Mis turnos) · Escanear QR · Insumos · Perfil.
 
 Recursos nativos: GPS ("Cómo llegar"), notificaciones y vibración (al agendar), cámara y vibración (escanear QR).
+
+## 6. Arquitectura del proyecto Android (MVVM por rol)
+
+![Arquitectura de la app](06-arquitectura-app.png)
+
+- **Vista (ui):** pantallas en Jetpack Compose con Material 3. `NavGraph` muestra unas u otras según el rol (CLIENTE o STAFF).
+- **ViewModel:** cada pantalla tiene su `ViewModel` con un `uiState` (`mutableStateOf`). Ahí está la lógica, las validaciones y las llamadas a datos.
+- **Model:** clases de estado de cada pantalla (`LoginModel`, `AgendaModel`, `StaffModel`, etc.).
+- **Datos locales:** Room (SQLite) guarda el usuario y las reservas como caché; DataStore guarda el token JWT.
+- **Datos remotos:** Retrofit (`RetrofitClient` + `ApiService`) llama al gateway en AWS.
+- **Recursos nativos (util):** notificaciones, vibración, QR con ZXing, cámara y GPS para "Cómo llegar".
